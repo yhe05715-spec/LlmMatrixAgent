@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="LlmMatrixAgent 面试演示。可按步骤讲解系统架构、RAG、会话、工具、权限和部署。">
+  <title>LlmMatrixAgent · 架构演示</title>
+  <link rel="stylesheet" href="talk.css">
+  <script src="talk.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./"><span aria-hidden="true">LM</span> LlmMatrixAgent</a>
+    <div class="top-actions">
+      <button id="notes-toggle" type="button" aria-pressed="false">讲稿</button>
+      <button id="present" type="button" aria-pressed="false">演讲模式</button>
+    </div>
+  </header>
+  <main class="workspace">
+    <aside class="outline" aria-label="演示目录">
+      <div class="outline-title"><strong>演示目录</strong><button id="reorder" type="button" aria-expanded="false" aria-controls="order-actions">调整顺序</button></div>
+      <div id="order-actions" class="order-actions" hidden>
+        <button id="move-up" type="button" aria-label="将当前步骤前移">前移</button>
+        <button id="move-down" type="button" aria-label="将当前步骤后移">后移</button>
+        <button id="reset" type="button">恢复默认</button>
+      </div>
+      <nav id="steps" aria-label="跳转到演示步骤"></nav>
+      <p class="outline-tip">全程约 8 分钟<br>← → 切换步骤 · N 显隐讲稿</p>
+    </aside>
+    <div class="deck">
+      <div class="deck-heading"><span>架构演示 · 公开版本</span><span id="position" aria-live="polite"></span></div>
+      <article class="stage" id="stage" tabindex="-1" aria-labelledby="slide-title"></article>
+      <aside id="speaker" class="speaker" aria-label="讲稿提示" hidden></aside>
+      <div class="pager">
+        <button id="previous" type="button">← 上一步</button>
+        <div id="progress" class="progress" aria-hidden="true"><span></span></div>
+        <button id="next" type="button">下一步 →</button>
+      </div>
+      <div id="announce" class="sr-only" aria-live="polite"></div>
+    </div>
+  </main>
+  <noscript><p class="noscript">请启用 JavaScript 使用分步演示。也可以返回<a href="./">项目展示站</a>查看架构和截图。</p></noscript>
+</body>
+</html>

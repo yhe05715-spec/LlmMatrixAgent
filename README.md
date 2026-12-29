@@ -1,6 +1,6 @@
 # LlmMatrixAgent
 
-[项目展示站](https://yhe05715-spec.github.io/LlmMatrixAgent/) · 四层架构、部署指南和本地演示截图
+[项目展示站](https://yhe05715-spec.github.io/LlmMatrixAgent/) · [面试交互演示](https://yhe05715-spec.github.io/LlmMatrixAgent/talk.html) · 四层架构、部署指南和本地演示截图
 
 企业 AI 能力中台与独立业务 Agent 的开发工作空间，包含知识管理、检索与生成 API、应用动态接入、通用助手和本机评测。020 本机评测中心已完成专项验收。项目仍在本地开发与分阶段验收中，尚未声明生产就绪。
 
