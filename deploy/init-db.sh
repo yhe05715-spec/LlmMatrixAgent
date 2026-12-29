@@ -13,5 +13,8 @@ CREATE EXTENSION IF NOT EXISTS vector;
 \getenv app_user DB_USER
 \getenv app_password DB_PASSWORD
 SELECT format('CREATE ROLE %I LOGIN PASSWORD %L', :'app_user', :'app_password') \gexec
+SELECT format('CREATE SCHEMA matrix AUTHORIZATION %I', :'app_user') \gexec
 SELECT format('ALTER DATABASE %I OWNER TO %I', current_database(), :'app_user') \gexec
+SELECT format('ALTER ROLE %I IN DATABASE %I SET search_path = matrix, public',
+    :'app_user', current_database()) \gexec
 SQL

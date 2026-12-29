@@ -21,18 +21,23 @@ chmod 600 deploy/.env
 
 至少替换 `DB_BOOTSTRAP_PASSWORD`、`DB_PASSWORD`、`PLATFORM_API_KEY`、`MA_PLATFORM_API_KEY` 和 `PRIVATE_API_KEY`。这些值必须相互独立，可用 `openssl rand -hex 32` 生成。PostgreSQL bootstrap 用户与应用迁移用户分开。`DB_USER` 必须与 `DB_BOOTSTRAP_USER` 不同，并拥有应用数据库以允许 Flyway 管理表结构。首次初始化由 bootstrap 用户安装 vector 扩展。设置 `ADMIN_ORIGIN` 为本地管理页的精确来源，包含协议和端口。公开部署时还要将 `AGENT_PUBLIC_ORIGIN` 设为访客站点精确 HTTPS 来源，例如 `https://support.example.com`，不带结尾斜线。`DEEPSEEK_API_KEY` 可以暂时留空，但公开云端生成能力将不可用。模型供应商 Key 只放在服务器 `.env`。
 
-### 数据库 schema 约定（必做）
+可选配置 `GENERAL_PLATFORM_API_KEY` 用于访客服务调用通用助手应用。管理台可为通用助手应用签发独立凭据，通过 `127.0.0.1:18082` 的 SSH 管理入口获取后写入服务器 `.env`。通用助手应用禁用时将此项留空。此凭据用于应用身份认证，不代表终端用户授权。
 
-应用表位于 `matrix` schema，且迁移脚本使用不带 schema 前缀的表名，平台 `application.yml` 未显式配置 `spring.flyway.schemas`，因此**连接的应用角色必须带 `search_path = matrix, public`**，与 Windows 本机 `scripts/provision.ps1` 的约定一致。
+天气 MCP 默认使用 QWeather。生产部署可按 QWeather 提供的配置填写 `QWEATHER_API_HOST` 和 `QWEATHER_API_KEY`。Open-Meteo 的本机非商业配置仅适合开发或测试，不可用于生产部署。
 
-```bash
-# 在首次启动应用前执行一次（应用角色与库名替换为实际值）
-psql -d llm_matrix -c 'ALTER ROLE llm_matrix_app IN DATABASE llm_matrix SET search_path = matrix, public'
+### 数据库 schema 约定
+
+应用表位于 `matrix` schema，迁移脚本使用不带 schema 前缀的表名，平台 `application.yml` 未显式配置 `spring.flyway.schemas`。因此应用角色需要 `search_path = matrix, public`，与 Windows 本机 `scripts/provision.ps1` 的约定一致。
+
+`deploy/init-db.sh` 会在 PostgreSQL 官方镜像首次初始化空数据卷时创建 `matrix` schema，并为应用角色设置数据库级 `search_path`。这项修复只对 Compose volume 的首次初始化生效。PostgreSQL 已初始化的数据目录不会再次运行 `init-db.sh`，所以现有数据库或 volume 不会自动获得该设置。
+
+升级已初始化的数据库或 volume 前，先人工备份，并在对应数据库执行以下命令，将应用角色和数据库名替换为实际值，然后再按部署脚本升级：
+
+```sql
+ALTER ROLE <app> IN DATABASE <db> SET search_path = matrix, public;
 ```
 
-缺少该设置时 Flyway 会把默认 schema 解析为 `public`：空库会被当成全新库在 `public` 重建 V1–V3，而恢复到 `matrix` 的存量数据对应用不可见；对已有数据卷升级或从备份恢复时，这是最容易被误判为"空库"的失败点（[WP-1 演练](../docs/specs/002-multi-knowledge-base-ma-agent/evidence/20261227/wp1-migration-restore-drill.md) 第 8 节第 3 条即此原因）。
-
-当前 `deploy/init-db.sh` 只创建应用角色与库属主，**没有**创建 `matrix` schema，也没有设置上述 `search_path`；首次初始化后需要按上面的命令手工补齐，已有数据卷升级前也要先核对一次。该缺口已登记在 [部署配置核对记录](../docs/specs/002-multi-knowledge-base-ma-agent/evidence/20261228/deploy-check.md)，脚本修订前以本节步骤为准。
+例如可通过 `psql -d <db>` 连接到对应数据库后执行上述 SQL。恢复备份时也应核对 `matrix` schema 和应用角色的 `search_path` 是否符合该约定。缺少该设置时 Flyway 可能在 `public` 中初始化或查找表，导致 `matrix` 中的存量数据对应用不可见（[WP-1 演练](../docs/specs/002-multi-knowledge-base-ma-agent/evidence/20261227/wp1-migration-restore-drill.md) 第 8 节第 3 条记录了相关情况）。
 
 ## 检查并启动
 
@@ -141,6 +146,8 @@ docker compose -f deploy/compose.yaml down
 
 该命令停止并移除容器，但保留 PostgreSQL、模型与 Caddy 数据卷。需要删除卷会永久销毁数据库与卷中模型数据，本手册不提供自动删除操作。
 
-## 当前构建前提
+## 部署顺序与数据库注意事项
 
-Dockerfile 依照项目布局预期路径 `llm-matrix-platform-frontend`、`llm-matrix-agent-frontend`、`llm-matrix-platform/llm-matrix-platform-server` 和 `llm-matrix-agent/llm-matrix-agent-server`，并要求两个前端提供 `package-lock.json` 和 `npm run build`。当前若这些源码尚未落地，`check` 会明确提示缺项，镜像构建不能通过。Dockerfile 按每个 server `target` 下一个 Spring Boot JAR 设计，前端构建产物目录为 `dist`。
+仓库已包含部署所需的前端 lockfiles 和 Maven 工程。首次部署时，先按本手册准备 `.env`，再运行 `bash deploy/deploy.sh check` 检查源码入口与 Compose 配置，最后运行 `bash deploy/deploy.sh up` 构建并启动服务。公开访客入口需在 DNS、防火墙和 `PUBLIC_DOMAIN` 配置就绪后再运行 `bash deploy/deploy.sh up-public`。
+
+Compose volume 首次初始化空 PostgreSQL 数据目录时，`deploy/init-db.sh` 创建 `matrix` schema 并为应用角色配置 `search_path = matrix, public`。该初始化脚本不会在已经初始化的数据库或 volume 上重跑。升级现有数据库或恢复备份前，应先人工备份，并在对应数据库执行 `ALTER ROLE <app> IN DATABASE <db> SET search_path = matrix, public;`，之后再按部署脚本升级。数据库细节见上面的 schema 约定。
