@@ -5,7 +5,7 @@ const evidence = "specs/001-jpush-support-mvp/evidence/20261227/";
 const slides = [
   {
     id: "intro", label: "项目与问题", time: "30 秒", title: "把企业文档变成可追溯的问答",
-    summary: "LlmMatrixAgent 是 Java 21 / Spring Boot / Spring AI 的开源 AI 中台。用极光推送客服演示 RAG，用通用 Agent 演示模型如何调用天气和联网工具。",
+    summary: "LlmMatrixAgent 是 Java 21 / Spring Boot / Spring AI 的开源 AI 中台。极光推送客服展示 RAG，通用 Agent 展示工具执行与 Harness，连接 DeepSeek 模型和授权工具。",
     flow: [["管理者", "维护知识与文档版本"], ["业务 Agent", "按应用权限找证据"], ["访客", "收到回答和原文出处"]],
     cards: [["首选讲法", "选一个问题串起整套系统：极光推送的 time_to_live 怎么配？"], ["第二条业务线", "通用助手使用工具解决天气、翻译和联网总结等任务。"]],
     speak: "我用客服做切入点。维护者上传产品文档，访客提问后，系统先查证据，再按策略回答。整个链路能查到文档版本和模型调用记录。通用助手用于验证中台能力也能支持工具型应用。",
@@ -33,7 +33,16 @@ const slides = [
   {
     id: "rag", label: "RAG 问答", time: "75 秒", title: "先找得到证据，再组织答案",
     summary: "以「推送时如何设置 time_to_live？」为例。标识符检索保留参数名的精确匹配，向量检索补足口语表达，再融合两路排名。",
-    flow: [["确定范围", "应用绑定库、当前生效文档"], ["混合检索", "向量相似度与标识符匹配"], ["按证据回答", "返回引用，证据不足则追问或拒答"]],
+    diagram: {
+      title: "架构图 A · 公开知识库智能客服",
+      rows: [
+        { label: "① 请求入口", nodes: [["访客 Web", "提问 / 恢复会话"], ["客服 Agent", "校验归属 · 组织问题"], ["AI 中台检索 API", "应用凭据 · 绑定知识库"]]},
+        { label: "② 中台召回", nodes: [["查询向量化", "Spring AI → Ollama Embedding"], ["pgvector + 标识符", "仅取授权库和当前生效版本"], ["RRF 融合", "返回片段、版本和原文定位"]]},
+        { label: "③ 客服作答", nodes: [["客服 Agent", "检查证据是否充足"], ["证据充足", "按配置提取原文或经中台生成"], ["访客 Web", "回答和引用来源"]]}
+      ],
+      handoffs: ["调用检索 API 后，在中台执行召回", "检索响应把证据和版本返回客服"],
+      branch: "证据不足 → 追问或拒答。原文引用来自已授权且生效的知识片段。"
+    },
     cards: [["中台召回", "pgvector 余弦相似度召回，技术标识符匹配补足参数名，按 RRF 融合。"], ["客服编排", "检查证据后按需请求模型生成，并显示带来源的答案；会话和访客流式体验由业务 Agent 管理。"]],
     shots: [["客服 Agent · 回答及文档来源", evidence + "chat.png"]],
     links: [["客服技术方案", repo + "docs/specs/001-jpush-support-mvp/plan.md"]],
@@ -52,11 +61,60 @@ const slides = [
   {
     id: "tools", label: "通用 Agent 与 MCP", time: "65 秒", title: "从回答问题到调用工具",
     summary: "通用助手执行受控模型与工具循环。中台按应用授权代理工具，天气可通过独立 MCP Server 接入。",
-    flow: [["模型提出工具调用", "例如查询某个城市的天气"], ["中台复核授权", "校验工具、参数和目标"], ["消费工具结果", "回到模型生成总结并记录状态"]],
+    diagram: {
+      title: "架构图 B · 通用 Agent 工具调用",
+      rows: [
+        { label: "① 决定下一步", nodes: [["通用助手 Web", "提交问题 · SSE 接收进度"], ["Java Agent Loop", "会话 Runtime · 步数与时限"], ["中台 → DeepSeek", "返回回答或 tool_calls"]]},
+        { label: "② 执行工具", nodes: [["Agent Loop", "解析工具名与参数"], ["中台工具代理", "复核应用授权、参数与目标"], ["天气 MCP / 联网工具", "执行调用并返回结构化结果"]]},
+        { label: "③ 反馈与输出", nodes: [["工具结果回到 Agent Loop", "加入当前消息上下文"], ["再次请求模型", "继续调用工具或生成总结"], ["通用助手 Web", "SSE 回答、状态与可用来源"]]}
+      ],
+      handoffs: ["模型返回 tool_calls 时进入工具链", "工具结果回到 Agent Loop 继续执行"],
+      branch: "模型直接返回答案时可结束。Java Runtime 最多执行 8 轮模型调用；可选 Harness 仍通过中台接入。"
+    },
     cards: [["DeepSeek Tool Calling", "模型用结构化参数请求工具，Java Runtime 控制步数、结束条件与错误。Harness 是可选本地 Runtime。"], ["MCP Streamable HTTP", "中台发现并调用天气 MCP；联网搜索与抓取有授权和访问边界。"], ["实时界面", "SSE 返回可见的执行阶段、工具状态和回答；搜索总结可带来源。"], ["输入与输出", "有文本、图片与语音路径；ASR/TTS 与工具调用分别观测，对当前验收范围以文档为准。"]],
-    links: [["通用助手实现与证据", repo + "docs/specs/014-general-multimodal-agent/plan.md"], ["Harness 接入边界", repo + "docs/specs/015-deepseek-harness/spec.md"]],
+    links: [["Harness 工程思想", "#harness"], ["DeepSeek Harness 专图", "#deepseek-harness"], ["通用助手实现与证据", repo + "docs/specs/014-general-multimodal-agent/plan.md"]],
     speak: "我会用查天气举例。模型提出用什么工具，平台再检查应用能否用、参数是否合法，之后把结果交给模型。工具失败也会返回明确状态。Harness 在这里是用于对比的可选 Runtime。",
     questions: [["只要接进 MCP，模型就能调用任何工具吗？", "工具发现和应用授权是两件事。新工具由应用授权后才可调用，运行时仍检查参数和目标。"]]
+  },
+  {
+    id: "harness", label: "Harness 工程思想", time: "55 秒", title: "Harness 让 Agent 运行可控、可查、可评测",
+    summary: "把一次模型调用变成一轮可管理的 Agent 执行。运行时组织上下文和循环，Java 应用保留会话、授权和执行边界。",
+    flow: [["准备", "核对会话归属和运行时，组装本轮上下文"], ["执行", "模型提议动作，运行时调度，中台检查权限"], ["结束", "回传回答与状态，记录 Trace、工具结果状态和用量"]],
+    cards: [
+      ["上下文与持久化", "Java 管会话、历史与附件；每次执行只传当前轮所需上下文，两个 Runtime 的会话隔离。"],
+      ["执行与收敛", "有界 Agent Loop。模型返回最终回答、达到上限或发生错误时结束；工具按显式授权执行。"],
+      ["失败语义", "可观测失败优于静默切换 Runtime。对于以后可能发邮件这类工具，需另外设计幂等键与人工确认。"],
+      ["可观测与评测", "用 traceId 关联模型、工具、耗时与脱敏上下文。分别评估模型提议、实际派发和任务结果。"]
+    ],
+    links: [["看 DeepSeek Harness 接入图", "#deepseek-harness"], ["Runtime 观测范围", repo + "docs/specs/016-harness-observability/spec.md"]],
+    speak: "面试时我会先把 Harness 说成围绕模型的一组执行与治理机制，再举例。比如用户问「明天天气如何」但没给城市，模型可能仍提议查天气。平台先检查城市信息，缺失时拦截并追问。模型选择和实际执行必须分开观察。Java 默认 Runtime 也实现这套思想，DeepSeek Harness 是另一种 Loop 实现。",
+    questions: [["为什么重试不能只靠模型判断？", "模型生成结果与实际工具执行存在分界，断线或超时可能只丢失响应。当前通用工具是只读的；未来副作用工具需要幂等与审计，才能安全判定是否补偿或重试。"], ["该如何比较两个 Runtime？", "固定模型和同一批任务，对比工具选择、实际派发、最终任务正确性、延迟和 token。小样本用于发现边界案例，需要更全面的数据才适合选默认运行时。"]]
+  },
+  {
+    id: "deepseek-harness", label: "DeepSeek Harness 架构", time: "65 秒", title: "DeepSeek Harness 如何接入 Java 中台",
+    summary: "Windows 本地显式启用 dsh。项目固定官方 Agent Loop 依赖，由 Java 为每轮启动 Node worker，并通过标准输入输出交换 JSON 消息。",
+    diagram: {
+      title: "架构图 C · Java × DeepSeek Harness",
+      rows: [
+        { label: "① Java 持有执行边界", nodes: [["通用助手 Web", "选择 DeepSeek Harness"], ["Java 通用 Agent", "会话归属、历史、附件、SSE"], ["DeepSeekHarnessRuntime", "启动单轮 Node 子进程 · 初始化授权工具"]]},
+        { label: "② Node 执行 Agent Loop", nodes: [["worker.mjs", "通过 stdin/stdout 逐行交换 JSON"], ["Cordis + 官方 dsh Agent Loop", "编排模型调用与工具返回"], ["matrix-platform 桥接插件", "向 Java 发出 model / tool 消息"]]},
+        { label: "③ Java 代理上游调用", nodes: [["Java 校验并派发", "复核工具和参数 · 记录执行事件"], ["AI 中台 API", "调用 DeepSeek；天气通过 MCP，支持搜索和网页读取"], ["结果回到 worker", "进入下一轮或返回最终结果给 Java，经 SSE 回传"]]}
+      ],
+      handoffs: ["Java 把本轮上下文和工具白名单交给 worker", "worker 走进程桥接访问中台能力，权限与凭据留在 Java 和中台侧"],
+      branch: "Java Runtime 为默认；dsh 本地按会话显式选择。进程限制用于纵深防护，dsh 失败不自动切换 Runtime。"
+    },
+    cards: [
+      ["引入范围", "固定 dsh-v0.4.0-rc.1 的 Agent Loop 与相关插件。每轮子进程有额外开销，公开版本作为本地实验。"],
+      ["工具边界", "只读白名单包含天气、搜索与网页读取。Node worker 通过 Java 桥接发起请求，供应商凭据留在中台或工具服务。"]
+    ],
+    links: [
+      ["Java Runtime 桥接源码", repo + "llm-matrix-agent/llm-matrix-agent-server/src/main/java/io/llmmatrix/agent/portal/DeepSeekHarnessRuntime.java"],
+      ["Node worker 源码", repo + "llm-matrix-harness/worker.mjs"],
+      ["版本、权限与本地启动", repo + "docs/specs/015-deepseek-harness/plan.md"],
+      ["Java 与 dsh 小样本评测", repo + "docs/specs/019-runtime-evaluation/acceptance.md"]
+    ],
+    speak: "沿图讲三个边界。Java 管会话和客户端连接；Node worker 跑官方 Loop；所有模型或工具请求从标准输入输出回到 Java，由中台完成供应商调用。返回结果再进 Loop。选择 dsh 是为了比较 Runtime 能力，默认路径仍是可独立运行的 Java。",
+    questions: [["跨进程为什么用 JSON 行协议？", "对本地一轮一进程的实验，它便于调试、明确消息类型，也省去额外监听端口。代价是每轮启动成本，以及需要处理超时、退出和流协议失败。"], ["你如何验证它真的走了 Harness？", "用开发者中心按 trace 对照 Runtime、工具执行顺序、供应商用量和终止原因，并用小样本做 Java/dsh 对照，缺失数据标记未采集。"]]
   },
   {
     id: "operations", label: "权限、排障与评测", time: "55 秒", title: "用调用记录定位问题",
@@ -103,7 +161,7 @@ const architectureViews = [
     id: "general", title: "通用 Agent",
     layers: [
       ["01 · 用户入口", ["通用助手 Web · 文本 / 图片 / 语音", "tools"], ["SSE · 状态、工具结果、回答", "session"]],
-      ["02 · 应用服务", ["Java Runtime · Agent Loop 与步数限制", "tools"], ["DeepSeek Harness · 可选本地 Runtime", "tools"]],
+      ["02 · 应用服务", ["Java Runtime · Agent Loop 与步数限制", "tools"], ["DeepSeek Harness · 可选本地 Runtime", "deepseek-harness"]],
       ["03 · AI 中台", ["模型代理 · 转发 DeepSeek Tool Calling", "tools"], ["工具注册、授权与参数校验", "operations"]],
       ["04 · 模型与工具", ["天气 MCP · Streamable HTTP", "tools"], ["搜索 / 网页读取 · DeepSeek 云端生成", "tools"]]
     ],
@@ -176,12 +234,35 @@ function architecture() {
   return section;
 }
 
+function agentDiagram(diagram) {
+  const figure = element("figure", "", "agent-diagram");
+  figure.append(element("figcaption", diagram.title));
+  diagram.rows.forEach(({ label, nodes }, index) => {
+    const lane = element("section", "", "diagram-lane");
+    lane.append(element("h2", label));
+    const chain = element("ol", "", "diagram-chain");
+    for (const [name, detail] of nodes) {
+      const node = element("li");
+      node.append(element("b", name), element("span", detail));
+      chain.append(node);
+    }
+    lane.append(chain);
+    figure.append(lane);
+    if (diagram.handoffs[index]) {
+      figure.append(element("p", "↓ " + diagram.handoffs[index], "diagram-handoff"));
+    }
+  });
+  figure.append(element("p", diagram.branch, "diagram-branch"));
+  return figure;
+}
+
 function renderStage(slide) {
   const stage = $("stage");
   const title = element("h1", slide.title);
   title.id = "slide-title";
   stage.replaceChildren(element("p", slide.time, "eyebrow"), title, element("p", slide.summary, "summary"));
   if (slide.architecture) stage.append(architecture());
+  if (slide.diagram) stage.append(agentDiagram(slide.diagram));
   if (slide.flow) {
     const flow = element("ol", "", "pipeline");
     for (const [name, detail] of slide.flow) {

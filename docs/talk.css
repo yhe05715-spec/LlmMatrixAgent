@@ -48,6 +48,17 @@ h1 { font-size: clamp(1.8rem, 4.2vw, 3.3rem); line-height: 1.12; letter-spacing:
 .layer > b { display: flex; align-items: center; font-size: .85rem; color: var(--accent); }
 .layer a { display: flex; align-items: center; min-height: 40px; padding: .47rem .65rem; color: var(--text); text-decoration: none; background: #263931; border: 1px solid #496658; border-radius: 6px; font-size: .9rem; }
 .layer a:hover { background: #3b594a; }
+.agent-diagram { margin-top: 1.15rem; border: 1px solid #496658; border-radius: 9px; padding: .78rem; background: #192b25; }
+.agent-diagram figcaption { font-weight: 750; color: var(--accent); padding: 0 .12rem .55rem; }
+.diagram-lane { padding: .55rem; border-radius: 7px; background: #21332c; }
+.diagram-lane h2 { margin-bottom: .36rem; font-size: .84rem; color: var(--muted); }
+.diagram-chain { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.38rem; margin: 0; padding: 0; list-style: none; }
+.diagram-chain li { position: relative; padding: .45rem .55rem; border: 1px solid #547562; border-radius: 6px; background: #2a4136; }
+.diagram-chain li:not(:last-child)::after { content: "→"; position: absolute; top: 50%; left: calc(100% + .22rem); transform: translateY(-50%); color: var(--accent); font-weight: 700; }
+.diagram-chain b { display: block; font-size: .88rem; line-height: 1.25; }
+.diagram-chain span { display: block; font-size: .76rem; color: var(--muted); margin-top: .25rem; overflow-wrap: anywhere; }
+.diagram-handoff, .diagram-branch { color: var(--muted); font-size: .77rem; padding: .25rem .4rem; }
+.diagram-branch { padding: .55rem .4rem 0; }
 .pipeline { display: grid; grid-template-columns: repeat(var(--columns, 3), minmax(0, 1fr)); padding: 0; list-style: none; gap: .55rem; }
 .pipeline li { background: #23362e; border-top: 2px solid #75b99b; padding: .65rem .72rem; border-radius: 0 0 7px 7px; }
 .pipeline b, .cards dt { display: block; font-size: .95rem; }
@@ -84,6 +95,8 @@ h1 { font-size: clamp(1.8rem, 4.2vw, 3.3rem); line-height: 1.12; letter-spacing:
   .layer { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .layer > b { grid-column: 1/-1; }
   .edge { padding-left: .35rem; }
+  .diagram-chain { grid-template-columns: 1fr; gap: .95rem; }
+  .diagram-chain li:not(:last-child)::after { content: "↓"; top: calc(100% - .08rem); left: 50%; transform: translateX(-50%); line-height: 1; }
 }
 @media print {
   :root { color-scheme: light; }
