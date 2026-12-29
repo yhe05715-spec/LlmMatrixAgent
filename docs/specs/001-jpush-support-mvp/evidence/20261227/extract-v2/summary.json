@@ -1,0 +1,41 @@
+{
+  "passed": true,
+  "runKind": "real",
+  "reviewer": "Codex AI 初审，待人工复核",
+  "retrievalTop5": {
+    "VECTOR": {
+      "semantic": 10,
+      "identifier": 10
+    },
+    "IDENTIFIER": {
+      "semantic": 0,
+      "identifier": 8
+    },
+    "HYBRID": {
+      "semantic": 10,
+      "identifier": 10
+    }
+  },
+  "acceptedByGroup": {
+    "semantic": 9,
+    "identifier": 9,
+    "clarify": 5,
+    "out_of_scope": 5
+  },
+  "critical": [],
+  "responseFailures": [
+    {
+      "case": "S03",
+      "notes": "说明一别名可关联多设备，但未给出实际送达限制，且混入无关注册 ID 片段。需补足有授权依据的限制说明。",
+      "responseChecksPassed": true
+    },
+    {
+      "case": "I08",
+      "notes": "文档中字段为相对键 big_text，查询限定完整路径。缺少可复核的完整路径，严格门槛拒答。",
+      "responseChecksPassed": false
+    }
+  ],
+  "retrievalErrors": [],
+  "reportSha256": "488f02b9d58aae8b868cb6c0b451cd74aa5bbe0d453dd1b029e098da9daa7184",
+  "reviewSha256": "8dab2e83c8c74150c9a3997b01c4b532d401023611e7c67b6dd2c554116577d8"
+}

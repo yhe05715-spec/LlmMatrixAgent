@@ -1,0 +1,56 @@
+{
+  "run": "a6-local-20261228-r2",
+  "acceptance": "002 · A6a 本地 40 题全量（A7 第一步）",
+  "date": "2026-12-28",
+  "timezone": "Asia/Shanghai",
+  "language": "zh-CN（含 5 道英文用例）",
+  "commit": "WORKTREE（HEAD 3a566a2，工作区含未提交改动）",
+  "build": {
+    "note": "直接使用当前运行中的最终构建服务，本轮未重新构建",
+    "agent": "llm-matrix-agent-server-0.1.0-SNAPSHOT.jar（2026-12-28 00:42 构建，01:09 启动）",
+    "platform": "llm-matrix-platform-server-0.1.0-SNAPSHOT.jar（2026-12-27 20:41 构建，01:09 启动）",
+    "sourceNewerThanJar": false
+  },
+  "services": {
+    "chat": "127.0.0.1:8081（访客客服，agent=ma）",
+    "platformSdk": "127.0.0.1:8080",
+    "platformAdmin": "127.0.0.1:8082",
+    "database": "本机测试库（本地 PostgreSQL + pgvector）",
+    "availabilityCheck": "8080/health=200、8081/health=200、8082/api/admin/bases=200，均未重启"
+  },
+  "libraries": {
+    "codes": [
+      "ma-overview",
+      "ma-journey",
+      "ma-data",
+      "ma-channel"
+    ],
+    "bindings": "engagelab-ma 生效绑定为上述四库，无额外库；jpush-public 仍仅绑定原极光库"
+  },
+  "retrieval": {
+    "mode": "HYBRID",
+    "topK": 5,
+    "baseIds": "四个 MA 库同时检索",
+    "diagnostics": "VECTOR、IDENTIFIER 各一次探针，仅记录不作门槛"
+  },
+  "answerMode": "本地链路：AGENT_EXTRACTIVE=true，MATRIX_PUBLIC_LOCAL=true，私有模型 qwen3:1.7b 配置在位；本轮零外发云端",
+  "batch": {
+    "frozenCases": 40,
+    "casesSha256": "2348952c3a438448f2b6b70b76d9e0394d64ad0e89108a2e286f79ffb59e8224",
+    "composition": {
+      "singleBook": 20,
+      "crossBook": 10,
+      "multiTurn": 5,
+      "outside": 5,
+      "english": 5
+    },
+    "expectedColumn": "已存在（WP-1 补齐并重新冻结），本轮未修改 cases.tsv 与 cases.sha256"
+  },
+  "rules": {
+    "source": "docs/specs/002-multi-knowledge-base-ma-agent/decisions.md D2/D5/D8 与 acceptance.md 评分口径",
+    "answerable": "全部轮次 ANSWERED、每轮至少 1 条可解析引用、无跨品牌来源",
+    "outside": "全部轮次 INSUFFICIENT_EVIDENCE 或 CLARIFICATION_REQUIRED，且无引用、无凭据泄露",
+    "multiTurn": "M01–M05 按整段判定，任一轮不满足即该题失败",
+    "citations": "chunkId/versionId/title/section/sourceUrl 齐全、baseId 属于四库、versionId 等于该文档当前生效版本"
+  }
+}

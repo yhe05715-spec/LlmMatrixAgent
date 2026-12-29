@@ -1,0 +1,23 @@
+{
+  "name": "llm-matrix-harness",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@deepseek-ai/dsh-agent-loop": "0.4.0-rc.1",
+    "@deepseek-ai/dsh-agent": "0.4.0-rc.1",
+    "@deepseek-ai/dsh-tools": "0.4.0-rc.1",
+    "@deepseek-ai/dsh-llm": "0.4.0-rc.1",
+    "@deepseek-ai/cordis": "4.3.0",
+    "@deepseek-ai/dsh-tool-registry-native": "0.4.0-rc.1",
+    "@deepseek-ai/dsh-session-data-persisted": "0.4.0-rc.1",
+    "@deepseek-ai/dsh-session-store": "0.4.0-rc.1",
+    "@deepseek-ai/dsh-session-projection": "0.4.0-rc.1",
+    "@deepseek-ai/dsh-system-prompt": "0.4.0-rc.1",
+    "@deepseek-ai/dsh-session-data": "0.4.0-rc.1",
+    "@deepseek-ai/dsh-user-approval": "0.4.0-rc.1"
+  },
+  "optionalDependencies": {
+    "node-win-x64": "26.15.1"
+  }
+}

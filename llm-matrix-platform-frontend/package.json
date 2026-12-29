@@ -1,0 +1,23 @@
+{
+  "name": "llm-matrix-platform-frontend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vue-tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "vue": "3.5.26",
+    "lucide-vue-next": "0.562.0",
+    "element-plus": "2.13.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "6.0.3",
+    "typescript": "5.9.3",
+    "vite": "7.3.0",
+    "vue-tsc": "3.2.2"
+  }
+}

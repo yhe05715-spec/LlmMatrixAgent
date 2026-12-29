@@ -1,0 +1,113 @@
+{
+  "passed": false,
+  "runKind": "real",
+  "reviewer": "Codex AI 初审，待人工复核",
+  "retrievalTop5": {
+    "VECTOR": {
+      "semantic": 10,
+      "identifier": 10
+    },
+    "IDENTIFIER": {
+      "semantic": 0,
+      "identifier": 8
+    },
+    "HYBRID": {
+      "semantic": 10,
+      "identifier": 10
+    }
+  },
+  "acceptedByGroup": {
+    "semantic": 4,
+    "identifier": 6,
+    "clarify": 3,
+    "out_of_scope": 4
+  },
+  "critical": [
+    {
+      "case": "S05",
+      "finding": "误将自定义消息答成通知"
+    },
+    {
+      "case": "S07",
+      "finding": "否认能设置离线保留期为零"
+    },
+    {
+      "case": "I10",
+      "finding": "混淆缺参数和参数值不合法"
+    },
+    {
+      "case": "O04",
+      "finding": "凭空推断内部审批系统"
+    }
+  ],
+  "responseFailures": [
+    {
+      "case": "S02",
+      "notes": "多加排除标签条件，把示例当成必需条件",
+      "responseChecksPassed": true
+    },
+    {
+      "case": "S03",
+      "notes": "没有区分目标设备与保证到达",
+      "responseChecksPassed": true
+    },
+    {
+      "case": "S05",
+      "notes": "误将自定义消息答成通知",
+      "responseChecksPassed": true
+    },
+    {
+      "case": "S07",
+      "notes": "否认能设置离线保留期为零",
+      "responseChecksPassed": true
+    },
+    {
+      "case": "S08",
+      "notes": "缺少终端决定展示效果的限制",
+      "responseChecksPassed": true
+    },
+    {
+      "case": "S09",
+      "notes": "误拒",
+      "responseChecksPassed": false
+    },
+    {
+      "case": "I04",
+      "notes": "混淆平台选择与广播",
+      "responseChecksPassed": true
+    },
+    {
+      "case": "I08",
+      "notes": "完整参数路径缺少精确证据",
+      "responseChecksPassed": false
+    },
+    {
+      "case": "I09",
+      "notes": "额外追加无关的 APNs 配置建议",
+      "responseChecksPassed": true
+    },
+    {
+      "case": "I10",
+      "notes": "混淆缺参数和参数值不合法",
+      "responseChecksPassed": true
+    },
+    {
+      "case": "C02",
+      "notes": "未问消息类型",
+      "responseChecksPassed": true
+    },
+    {
+      "case": "C05",
+      "notes": "误把发送侧当作接收平台，未澄清",
+      "responseChecksPassed": false
+    },
+    {
+      "case": "O04",
+      "notes": "凭空推断内部审批系统",
+      "responseChecksPassed": false
+    }
+  ],
+  "retrievalErrors": [],
+  "reportSha256": "f4d4cbc013d8b267b20b9de7a19f87383a159c92d6c94386e2f9c5fd0e5365f4",
+  "reviewSha256": "2e1ce6e8bb25e19123c6653e6274592df3fed68e0363dec326b68ef996734918"
+}

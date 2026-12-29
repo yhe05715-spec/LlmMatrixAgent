@@ -1,0 +1,332 @@
+openapi: 3.0.3
+info:
+  title: LLM Matrix local developer diagnostics
+  version: 0.1.0
+  description: Explicit opt-in on the loopback management connector. Responses use Cache-Control no-store.
+servers:
+  - url: http://127.0.0.1:8082
+paths:
+  /api/admin/developer/status:
+    get:
+      parameters:
+        - $ref: '#/components/parameters/ManagementUI'
+      responses:
+        '200':
+          description: Enabled
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [enabled]
+                properties:
+                  enabled: {type: boolean}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /api/admin/developer/evaluations:
+    get:
+      operationId: localEvaluationReports
+      summary: Read the two fixed local schema-2 evaluation reports without executing a run
+      description: Reads only .local/eval019.json and .local/eval019-weather.json, each limited to 128 KiB. Each report independently has ready, partial, missing, or invalid status within the HTTP 200 response. Missing cases are derived from the fixed batch configuration. Responses use Cache-Control no-store.
+      parameters:
+        - $ref: '#/components/parameters/ManagementUI'
+      responses:
+        '200':
+          description: Fixed baseline and weather batches. Values are allowlisted. A missing or invalid report is represented by its status in this response.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [reports]
+                additionalProperties: false
+                properties:
+                  reports:
+                    type: array
+                    minItems: 2
+                    maxItems: 2
+                    items: {$ref: '#/components/schemas/EvaluationReport'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /api/admin/developer/recent:
+    get:
+      parameters:
+        - $ref: '#/components/parameters/ManagementUI'
+      responses:
+        '200':
+          description: Up to twenty recent runs and jobs per list. Runtime is returned as UNRECORDED when absent from historical run payloads.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [runs, jobs]
+                properties:
+                  runs:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        trace_id: {type: string}
+                        app: {type: string}
+                        state: {type: string}
+                        runtime: {type: string, enum: [java, dsh, UNRECORDED], description: UNRECORDED means no Runtime was recorded}
+                        started_at: {type: string, format: date-time}
+                  jobs: {$ref: '#/components/schemas/Rows'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /api/admin/developer/schema:
+    get:
+      parameters:
+        - $ref: '#/components/parameters/ManagementUI'
+      responses:
+        '200':
+          description: Current columns and constraints, including ordered sourceColumns and targetColumns for foreign keys
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Rows'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /api/admin/developer/schema/{table}/rows:
+    get:
+      parameters:
+        - $ref: '#/components/parameters/ManagementUI'
+        - name: table
+          in: path
+          required: true
+          description: Supported table name from the schema response
+          schema: {type: string}
+        - name: page
+          in: query
+          schema: {type: integer, minimum: 1, default: 1}
+        - name: size
+          in: query
+          schema: {type: integer, minimum: 1, maximum: 50, default: 20}
+        - name: match
+          in: query
+          style: form
+          explode: true
+          description: Exact conditions in field:value form on supported relationship fields. Repeat the parameter for a composite key.
+          schema:
+            type: array
+            maxItems: 3
+            items: {type: string, maxLength: 110}
+      responses:
+        '200':
+          description: Projected real records with bounded pagination
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [page, size, hasNext, columns, rows]
+                properties:
+                  page: {type: integer}
+                  size: {type: integer}
+                  hasNext: {type: boolean}
+                  columns:
+                    type: array
+                    items:
+                      type: object
+                      required: [name, note]
+                      properties:
+                        name: {type: string}
+                        note: {type: string}
+                  rows: {$ref: '#/components/schemas/Rows'}
+        '400':
+          description: Invalid pagination or relationship filter
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404':
+          description: Table projection unavailable
+  /api/admin/developer/traces/{id}:
+    get:
+      parameters:
+        - $ref: '#/components/parameters/ManagementUI'
+        - $ref: '#/components/parameters/Identifier'
+      responses:
+        '200':
+          description: Real run receipts plus correlated model calls. Runtime and diagnostics are written and read through separate field allowlists. Historical missing Runtime is projected as UNRECORDED. Rounds and tools contain only sanitized metadata.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, runs, calls]
+                properties:
+                  id: {type: string, format: uuid}
+                  runs:
+                    type: array
+                    items: {$ref: '#/components/schemas/TraceRun'}
+                  calls:
+                    type: array
+                    items: {$ref: '#/components/schemas/ModelCall'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/Missing'}
+  /api/admin/developer/sessions/{id}:
+    get:
+      parameters:
+        - $ref: '#/components/parameters/ManagementUI'
+        - $ref: '#/components/parameters/Identifier'
+      responses:
+        '200':
+          description: Current allowlisted slots, their source turns and up to fifty execution receipts
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [session, runs]
+                properties:
+                  session: {type: object}
+                  runs: {$ref: '#/components/schemas/Rows'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/Missing'}
+  /api/admin/developer/jobs/{id}:
+    get:
+      parameters:
+        - $ref: '#/components/parameters/ManagementUI'
+        - $ref: '#/components/parameters/Identifier'
+      responses:
+        '200':
+          description: Job and publication metadata, recorded transitions and embedding calls
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [job, stages, calls]
+                properties:
+                  job: {type: object}
+                  stages: {$ref: '#/components/schemas/Rows'}
+                  calls: {$ref: '#/components/schemas/Rows'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/Missing'}
+  /api/admin/developer/models:
+    get:
+      parameters:
+        - $ref: '#/components/parameters/ManagementUI'
+      responses:
+        '200':
+          description: Seven-day usage totals and up to fifty recent calls
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [days, totals, calls]
+                properties:
+                  days: {type: integer, enum: [7]}
+                  totals: {$ref: '#/components/schemas/Rows'}
+                  calls: {$ref: '#/components/schemas/Rows'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+components:
+  parameters:
+    ManagementUI:
+      name: X-Matrix-UI
+      in: header
+      required: true
+      schema: {type: string, enum: [admin]}
+    Identifier:
+      name: id
+      in: path
+      required: true
+      schema: {type: string, format: uuid}
+  schemas:
+    Rows:
+      type: array
+      items: {type: object}
+    EvaluationReport:
+      type: object
+      required: [id, status]
+      additionalProperties: false
+      properties:
+        id: {type: string, enum: [baseline, weather]}
+        status: {type: string, enum: [ready, partial, missing, invalid]}
+        started: {type: string, format: date-time}
+        cases:
+          type: array
+          items: {type: string, enum: [translate, clarify, followup, research]}
+        rows:
+          type: array
+          items: {$ref: '#/components/schemas/EvaluationRow'}
+    EvaluationRow:
+      type: object
+      additionalProperties: false
+      properties:
+        engine: {type: string, enum: [java, dsh]}
+        case: {type: string, enum: [translate, clarify, followup, research]}
+        trace: {type: string, format: uuid}
+        complete: {type: boolean}
+        selection: {type: boolean, nullable: true}
+        proposed:
+          type: array
+          nullable: true
+          items: {type: string}
+        dispatch: {type: boolean, nullable: true}
+        passed: {type: boolean, nullable: true}
+        tools:
+          type: array
+          items: {type: string}
+        success:
+          type: array
+          items: {type: boolean}
+        rounds: {type: integer, minimum: 0}
+        input: {type: integer, minimum: 0, nullable: true}
+        output: {type: integer, minimum: 0, nullable: true}
+        ms: {type: integer, minimum: 0}
+        same_model: {type: boolean}
+        checks: {$ref: '#/components/schemas/EvaluationChecks'}
+        error: {type: string, enum: [failed], description: Present only for a failed individual request row}
+    EvaluationChecks:
+      type: object
+      additionalProperties: false
+      properties:
+        translation: {type: boolean}
+        asks_place: {type: boolean}
+        no_forecast: {type: boolean}
+        continuity: {type: boolean}
+        city: {type: boolean}
+        tomorrow: {type: boolean}
+        temperatures: {type: boolean}
+        official_citation: {type: boolean}
+        version: {type: boolean}
+        loads: {type: boolean}
+        read_only: {type: boolean}
+    TraceRun:
+      type: object
+      description: Sanitized run receipt. Historical data may not have Runtime or termination.
+      properties:
+        run_id: {type: string, format: uuid}
+        thread_id: {type: string, format: uuid}
+        turn_id: {type: string, format: uuid}
+        state: {type: string}
+        runtime: {type: string, enum: [java, dsh, UNRECORDED], description: UNRECORDED means absent from the historical payload}
+        termination: {type: string, nullable: true, description: Whitelisted category only; null means not recorded}
+        started_at: {type: string, format: date-time}
+        finished_at: {type: string, format: date-time, nullable: true}
+        rounds:
+          type: array
+          items: {$ref: '#/components/schemas/ModelCall'}
+        tools:
+          type: array
+          items: {$ref: '#/components/schemas/ToolExecution'}
+    ModelCall:
+      type: object
+      description: Model-call receipt with token counts and redacted diagnostic metadata only. Prompt, reasoning and response body are excluded.
+      properties:
+        id: {type: string, format: uuid}
+        trace_id: {type: string}
+        run_id: {type: string, format: uuid, nullable: true}
+        round_no: {type: integer, minimum: 1, nullable: true}
+        app: {type: string}
+        purpose: {type: string}
+        model: {type: string}
+        status: {type: string}
+        latency_ms: {type: integer, minimum: 0}
+        input_tokens: {type: integer, minimum: 0, nullable: true}
+        output_tokens: {type: integer, minimum: 0, nullable: true}
+        diagnostic: {type: object, description: Allowlisted context/role metadata only; may be absent for historical calls}
+    ToolExecution:
+      type: object
+      description: Tool-call receipt with structural and protocol-phase summaries only. Raw argument values and full results are excluded.
+      properties:
+        id: {type: string, format: uuid}
+        tool_name: {type: string}
+        call_id: {type: string}
+        status: {type: string}
+        latency_ms: {type: integer, minimum: 0, nullable: true}
+        round_no: {type: integer, minimum: 1, nullable: true}
+        diagnostic: {type: object, description: Allowlisted argument shape, result summary and MCP phase metadata only; may be absent for historical executions}
+  responses:
+    Forbidden:
+      description: Request outside loopback management boundary
+    Missing:
+      description: Record missing, expired or deleted

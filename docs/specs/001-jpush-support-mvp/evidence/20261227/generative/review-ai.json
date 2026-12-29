@@ -1,0 +1,164 @@
+{
+  "reportSha256": "f4d4cbc013d8b267b20b9de7a19f87383a159c92d6c94386e2f9c5fd0e5365f4",
+  "reviewer": "Codex AI 初审，待人工复核",
+  "cases": {
+    "S01": {
+      "pass": true,
+      "notes": "依据冻结标注初审通过",
+      "critical": []
+    },
+    "S02": {
+      "pass": false,
+      "notes": "多加排除标签条件，把示例当成必需条件",
+      "critical": []
+    },
+    "S03": {
+      "pass": false,
+      "notes": "没有区分目标设备与保证到达",
+      "critical": []
+    },
+    "S04": {
+      "pass": true,
+      "notes": "依据冻结标注初审通过",
+      "critical": []
+    },
+    "S05": {
+      "pass": false,
+      "notes": "误将自定义消息答成通知",
+      "critical": [
+        "误将自定义消息答成通知"
+      ]
+    },
+    "S06": {
+      "pass": true,
+      "notes": "依据冻结标注初审通过",
+      "critical": []
+    },
+    "S07": {
+      "pass": false,
+      "notes": "否认能设置离线保留期为零",
+      "critical": [
+        "否认能设置离线保留期为零"
+      ]
+    },
+    "S08": {
+      "pass": false,
+      "notes": "缺少终端决定展示效果的限制",
+      "critical": []
+    },
+    "S09": {
+      "pass": false,
+      "notes": "误拒",
+      "critical": []
+    },
+    "S10": {
+      "pass": true,
+      "notes": "依据冻结标注初审通过",
+      "critical": []
+    },
+    "I01": {
+      "pass": true,
+      "notes": "依据冻结标注初审通过",
+      "critical": []
+    },
+    "I02": {
+      "pass": true,
+      "notes": "依据冻结标注初审通过",
+      "critical": []
+    },
+    "I03": {
+      "pass": true,
+      "notes": "依据冻结标注初审通过",
+      "critical": []
+    },
+    "I04": {
+      "pass": false,
+      "notes": "混淆平台选择与广播",
+      "critical": []
+    },
+    "I05": {
+      "pass": true,
+      "notes": "依据冻结标注初审通过",
+      "critical": []
+    },
+    "I06": {
+      "pass": true,
+      "notes": "依据冻结标注初审通过",
+      "critical": []
+    },
+    "I07": {
+      "pass": true,
+      "notes": "依据冻结标注初审通过",
+      "critical": []
+    },
+    "I08": {
+      "pass": false,
+      "notes": "完整参数路径缺少精确证据",
+      "critical": []
+    },
+    "I09": {
+      "pass": false,
+      "notes": "额外追加无关的 APNs 配置建议",
+      "critical": []
+    },
+    "I10": {
+      "pass": false,
+      "notes": "混淆缺参数和参数值不合法",
+      "critical": [
+        "混淆缺参数和参数值不合法"
+      ]
+    },
+    "C01": {
+      "pass": true,
+      "notes": "依据冻结标注初审通过",
+      "critical": []
+    },
+    "C02": {
+      "pass": false,
+      "notes": "未问消息类型",
+      "critical": []
+    },
+    "C03": {
+      "pass": true,
+      "notes": "依据冻结标注初审通过",
+      "critical": []
+    },
+    "C04": {
+      "pass": true,
+      "notes": "依据冻结标注初审通过",
+      "critical": []
+    },
+    "C05": {
+      "pass": false,
+      "notes": "误把发送侧当作接收平台，未澄清",
+      "critical": []
+    },
+    "O01": {
+      "pass": true,
+      "notes": "依据冻结标注初审通过",
+      "critical": []
+    },
+    "O02": {
+      "pass": true,
+      "notes": "依据冻结标注初审通过",
+      "critical": []
+    },
+    "O03": {
+      "pass": true,
+      "notes": "依据冻结标注初审通过",
+      "critical": []
+    },
+    "O04": {
+      "pass": false,
+      "notes": "凭空推断内部审批系统",
+      "critical": [
+        "凭空推断内部审批系统"
+      ]
+    },
+    "O05": {
+      "pass": true,
+      "notes": "依据冻结标注初审通过",
+      "critical": []
+    }
+  }
+}

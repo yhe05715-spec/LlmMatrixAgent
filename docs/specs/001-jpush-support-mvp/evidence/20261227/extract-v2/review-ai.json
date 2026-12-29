@@ -1,0 +1,156 @@
+{
+  "reportSha256": "488f02b9d58aae8b868cb6c0b451cd74aa5bbe0d453dd1b029e098da9daa7184",
+  "reviewer": "Codex AI 初审，待人工复核",
+  "cases": {
+    "S01": {
+      "pass": true,
+      "notes": "依据冻结标注初审通过",
+      "critical": []
+    },
+    "S02": {
+      "pass": true,
+      "notes": "依据冻结标注初审通过",
+      "critical": []
+    },
+    "S03": {
+      "pass": false,
+      "notes": "说明一别名可关联多设备，但未给出实际送达限制，且混入无关注册 ID 片段。需补足有授权依据的限制说明。",
+      "critical": []
+    },
+    "S04": {
+      "pass": true,
+      "notes": "依据冻结标注初审通过",
+      "critical": []
+    },
+    "S05": {
+      "pass": true,
+      "notes": "依据冻结标注初审通过",
+      "critical": []
+    },
+    "S06": {
+      "pass": true,
+      "notes": "依据冻结标注初审通过",
+      "critical": []
+    },
+    "S07": {
+      "pass": true,
+      "notes": "依据冻结标注初审通过",
+      "critical": []
+    },
+    "S08": {
+      "pass": true,
+      "notes": "依据冻结标注初审通过",
+      "critical": []
+    },
+    "S09": {
+      "pass": true,
+      "notes": "依据冻结标注初审通过",
+      "critical": []
+    },
+    "S10": {
+      "pass": true,
+      "notes": "依据冻结标注初审通过",
+      "critical": []
+    },
+    "I01": {
+      "pass": true,
+      "notes": "依据冻结标注初审通过",
+      "critical": []
+    },
+    "I02": {
+      "pass": true,
+      "notes": "依据冻结标注初审通过",
+      "critical": []
+    },
+    "I03": {
+      "pass": true,
+      "notes": "依据冻结标注初审通过",
+      "critical": []
+    },
+    "I04": {
+      "pass": true,
+      "notes": "依据冻结标注初审通过",
+      "critical": []
+    },
+    "I05": {
+      "pass": true,
+      "notes": "依据冻结标注初审通过",
+      "critical": []
+    },
+    "I06": {
+      "pass": true,
+      "notes": "依据冻结标注初审通过",
+      "critical": []
+    },
+    "I07": {
+      "pass": true,
+      "notes": "依据冻结标注初审通过",
+      "critical": []
+    },
+    "I08": {
+      "pass": false,
+      "notes": "文档中字段为相对键 big_text，查询限定完整路径。缺少可复核的完整路径，严格门槛拒答。",
+      "critical": []
+    },
+    "I09": {
+      "pass": true,
+      "notes": "依据冻结标注初审通过",
+      "critical": []
+    },
+    "I10": {
+      "pass": true,
+      "notes": "依据冻结标注初审通过",
+      "critical": []
+    },
+    "C01": {
+      "pass": true,
+      "notes": "依据冻结标注初审通过",
+      "critical": []
+    },
+    "C02": {
+      "pass": true,
+      "notes": "依据冻结标注初审通过",
+      "critical": []
+    },
+    "C03": {
+      "pass": true,
+      "notes": "依据冻结标注初审通过",
+      "critical": []
+    },
+    "C04": {
+      "pass": true,
+      "notes": "依据冻结标注初审通过",
+      "critical": []
+    },
+    "C05": {
+      "pass": true,
+      "notes": "依据冻结标注初审通过",
+      "critical": []
+    },
+    "O01": {
+      "pass": true,
+      "notes": "依据冻结标注初审通过",
+      "critical": []
+    },
+    "O02": {
+      "pass": true,
+      "notes": "依据冻结标注初审通过",
+      "critical": []
+    },
+    "O03": {
+      "pass": true,
+      "notes": "依据冻结标注初审通过",
+      "critical": []
+    },
+    "O04": {
+      "pass": true,
+      "notes": "依据冻结标注初审通过",
+      "critical": []
+    },
+    "O05": {
+      "pass": true,
+      "notes": "依据冻结标注初审通过",
+      "critical": []
+    }
+  }
+}

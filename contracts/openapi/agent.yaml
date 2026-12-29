@@ -1,0 +1,649 @@
+openapi: 3.0.3
+info:
+  title: LLM Matrix agent
+  version: 0.4.0
+paths:
+  /api/support/general/chat:
+    post:
+      operationId: generalChat
+      summary: 通用助手聊天，返回执行事件和完成结果的 SSE
+      parameters:
+      - {name: matrix_visitor, in: cookie, required: false, schema: {type: string}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [question, turnId]
+              properties:
+                runtime: {type: string, enum: [java, dsh], default: java, description: 运行时选择按会话隔离，失败不切换}
+                question: {type: string, minLength: 1, maxLength: 4000}
+                sessionId: {type: string, format: uuid}
+                version: {type: integer, minimum: 0}
+                turnId: {type: string, format: uuid}
+                image: {type: string, format: byte, description: 可选 PNG/JPEG 图片 Base64}
+      responses:
+        '200':
+          description: SSE start 和 done 负载带 runtime；progress 是进度字符串。最终 answer 在 done 中整段返回。失败时发 failed，不自动切换到另一 Runtime。
+          content:
+            text/event-stream:
+              schema: {type: string}
+              example: 'event: start\ndata: {"sessionId":"..."}\n\nevent: progress\ndata: "模型调用 · 1"\n\nevent: done\ndata: {"answer":{"answer":"..."}}\n\n'
+        '400': {description: 输入无效或含受限机密模式}
+        '403': {description: 请求来源不允许}
+        '413': {description: 请求体过大}
+        '429': {description: 请求超限}
+        '503': {description: 平台凭据或服务未配置}
+      description: 访客 Cookie 用于派生会话 owner，不能作为应用凭据。省略 runtime 时使用 Java。dsh 与 Java 会话历史隔离。响应事件由 fetch 读取。
+  /api/support/general/list:
+    post:
+      operationId: listGeneralSessions
+      summary: 列出当前访客的通用助手会话
+      parameters:
+      - {name: matrix_visitor, in: cookie, required: false, schema: {type: string}}
+      responses:
+        '200': {description: 返回 items 会话摘要列表, content: {application/json: {schema: {type: object}}}}
+        '403': {description: 请求来源不允许}
+        '503': {description: 平台服务不可用}
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: {type: object, properties: {runtime: {type: string, enum: [java, dsh], default: java}}}
+  /api/support/general/detail:
+    post:
+      operationId: getGeneralSession
+      summary: 读取当前访客拥有的通用助手会话
+      parameters:
+      - {name: matrix_visitor, in: cookie, required: false, schema: {type: string}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [sessionId], properties: {runtime: {type: string, enum: [java, dsh], default: java}, sessionId: {type: string, format: uuid}}}
+      responses:
+        '200': {description: 会话版本及 turns, content: {application/json: {schema: {type: object}}}}
+        '404': {description: 会话不存在或当前访客无权读取}
+        '403': {description: 请求来源不允许}
+  /api/support/general/delete:
+    post:
+      operationId: deleteGeneralSession
+      summary: 删除当前访客拥有的通用助手会话
+      parameters:
+      - {name: matrix_visitor, in: cookie, required: false, schema: {type: string}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [sessionId], properties: {runtime: {type: string, enum: [java, dsh], default: java}, sessionId: {type: string, format: uuid}}}
+      responses:
+        '200': {description: 删除成功}
+        '404': {description: 会话不存在或当前访客无权操作}
+        '403': {description: 请求来源不允许}
+  /api/support/general/speech:
+    post:
+      operationId: generalSpeech
+      summary: 转写 WAV 语音或合成 WAV 语音
+      parameters:
+      - {name: matrix_visitor, in: cookie, required: false, schema: {type: string}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              oneOf:
+              - required: [audio]
+                properties: {runtime: {type: string, enum: [java, dsh], default: java}, audio: {type: string, format: byte, description: Base64 WAV}}
+              - required: [text]
+                properties: {runtime: {type: string, enum: [java, dsh], default: java}, text: {type: string, maxLength: 6000}}
+      responses:
+        '200': {description: ASR 返回 text；TTS 返回 audio Base64}
+        '400': {description: 音频或文本无效}
+        '403': {description: 请求来源不允许}
+        '413': {description: 请求体过大}
+        '503': {description: 语音能力不可用}
+  /api/support/general/capabilities:
+    post:
+      operationId: generalCapabilities
+      summary: 返回本机可选 Runtime 能力
+      parameters:
+      - {name: matrix_visitor, in: cookie, required: false, schema: {type: string}}
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: {type: object, properties: {runtime: {type: string, enum: [java, dsh], default: java}}}
+      responses:
+        '200':
+          description: 当前 Agent 是否配置并找到可用的 dsh Runtime
+          content:
+            application/json:
+              schema: {type: object, required: [dsh], properties: {dsh: {type: boolean}}}
+        '403': {description: 请求来源不允许}
+        '503': {description: 平台凭据或服务未配置}
+  /api/support/harness:
+    post:
+      operationId: manageMaSession
+      summary: 管理当前访客的 MA 会话，需先初始化 matrix_visitor
+      parameters:
+      - {name: matrix_visitor, in: cookie, required: true, schema: {type: string}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [agent, action]
+              properties:
+                agent: {type: string, enum: [ma]}
+                action: {type: string, enum: [list, detail, delete, status, cancel]}
+                sessionId: {type: string, format: uuid, description: detail 和 delete 必填}
+                turnId: {type: string, format: uuid, description: status 和 cancel 必填}
+      responses:
+        '200':
+          description: list 返回 items，detail 返回当前有权查看的轮次，delete 返回空对象，status 和 cancel 返回执行状态
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        sessionId: {type: string, format: uuid}
+                        version: {type: integer}
+                        updated: {type: integer, format: int64, description: Unix 毫秒}
+                        count: {type: integer}
+                        title: {type: string}
+                        activeTurnId: {type: string, format: uuid}
+                  turns:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        turnId: {type: string, format: uuid}
+                        question: {type: string}
+                        answer: {type: object, description: 失效引用的回答被替换为不可访问提示}
+                        progress: {type: array, items: {type: object}}
+                  activeTurnId: {type: string, format: uuid}
+                  sessionId: {type: string, format: uuid}
+                  version: {type: integer}
+                  turnId: {type: string, format: uuid}
+                  state: {type: string, enum: [RUNNING, COMPLETED, FAILED, CANCELLED, INTERRUPTED]}
+        '400': {description: 操作参数无效}
+        '403': {description: 请求来源受限}
+        '404': {description: 不存在、已过期或无权读取}
+        '503': {description: 暂时无法访问会话服务}
+  /api/support/visitor:
+    post:
+      operationId: initializeVisitor
+      summary: 建立或续期匿名访客，返回浏览器历史分区标识（不可用于鉴权）
+      responses:
+        '200':
+          description: 同一访客 Cookie 对应稳定的 visitorId
+          headers:
+            Set-Cookie:
+              description: matrix_visitor，HttpOnly，SameSite=Lax，30 天
+              schema: {type: string}
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [visitorId]
+                properties:
+                  visitorId: {type: string, format: uuid}
+        '403':
+          $ref: '#/components/responses/Http403'
+  /api/support/chat:
+    post:
+      operationId: ask
+      summary: 首问自动创建会话，后续携带 ID 和 Cookie
+      parameters:
+      - name: matrix_visitor
+        in: cookie
+        required: false
+        schema:
+          type: string
+          minLength: 1
+      responses:
+        '200':
+          description: 成功
+          headers:
+            X-Request-Id:
+              required: true
+              schema:
+                type: string
+                minLength: 1
+            Set-Cookie:
+              schema:
+                type: string
+                minLength: 1
+              description: 首问设置 matrix_visitor，后续按会话绑定校验
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Answer'
+        '400':
+          $ref: '#/components/responses/Http400'
+        '403':
+          $ref: '#/components/responses/Http403'
+        '404':
+          $ref: '#/components/responses/Http404'
+        '409':
+          $ref: '#/components/responses/Http409'
+        '413':
+          $ref: '#/components/responses/Http413'
+        '415':
+          $ref: '#/components/responses/Http415'
+        '429':
+          $ref: '#/components/responses/Http429'
+        '503':
+          $ref: '#/components/responses/Http503'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Ask'
+  /api/support/chat/stream:
+    post:
+      operationId: streamAsk
+      summary: 以 SSE 返回实时检索进度和复核后的正文
+      parameters:
+      - name: matrix_visitor
+        in: cookie
+        required: false
+        schema:
+          type: string
+          minLength: 1
+      responses:
+        '503': {description: 会话服务暂不可用，按原 turnId 确认受理状态}
+        '200':
+          description: progress → delta* → done，流内失败以 error 终止。文档与模型私有推理不作为进度发送。
+          headers:
+            X-Request-Id:
+              required: true
+              schema:
+                type: string
+                minLength: 1
+            Set-Cookie:
+              schema:
+                type: string
+                minLength: 1
+              description: 首问设置 matrix_visitor，后续按会话绑定校验
+          content:
+            text/event-stream:
+              schema:
+                type: string
+              example: 'event: progress
+
+                data: {"stage":"accepted","message":"已接收问题","elapsedMs":0,"hits":[]}
+
+
+                '
+        '400':
+          $ref: '#/components/responses/Http400'
+        '403':
+          $ref: '#/components/responses/Http403'
+        '404':
+          $ref: '#/components/responses/Http404'
+        '409':
+          $ref: '#/components/responses/Http409'
+        '413':
+          $ref: '#/components/responses/Http413'
+        '415':
+          $ref: '#/components/responses/Http415'
+        '429':
+          $ref: '#/components/responses/Http429'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+              - $ref: '#/components/schemas/Ask'
+              - type: object
+                additionalProperties: false
+                required: [question, agent, turnId, version]
+                properties:
+                  agent: {type: string, enum: [ma]}
+                  question: {type: string, minLength: 1, maxLength: 2000}
+                  sessionId: {type: string, format: uuid}
+                  turnId: {type: string, format: uuid, description: 同一次逻辑发送保持不变}
+                  version: {type: integer, minimum: 0, description: 新建为零，续问传最近已提交版本}
+      description: POST application/json，使用 fetch 读取 UTF-8 事件流。首帧之前的校验失败返回 JSON。progress
+        只含公开步骤、耗时与可展示的依据。delta 按顺序拼接；携带 turnId 时须先初始化访客，服务端先提交再返回 done。断流丢弃未完成正文，用原 turnId 查询状态。心跳为注释。
+      x-sse-events:
+        progress:
+          $ref: '#/components/schemas/Progress'
+        delta:
+          $ref: '#/components/schemas/Delta'
+        done:
+          oneOf:
+          - $ref: '#/components/schemas/Answer'
+          - type: object
+            required: [turnId, version, sessionId, status, requestId, answer, citations]
+            properties:
+              turnId: {type: string, format: uuid}
+              version: {type: integer, minimum: 1}
+              sessionId: {type: string, format: uuid}
+              requestId: {type: string}
+              status: {type: string, enum: [ANSWERED, CLARIFICATION_REQUIRED, INSUFFICIENT_EVIDENCE]}
+              answer: {type: string}
+              citations: {type: array, items: {$ref: '#/components/schemas/Citation'}}
+          - type: object
+            description: 受限输入不写入历史
+            required: [status, requestId, answer, citations]
+            properties:
+              status: {type: string, enum: [RESTRICTED]}
+              sessionId: {type: string, nullable: true, enum: [null]}
+              requestId: {type: string}
+              answer: {type: string}
+              citations: {type: array, maxItems: 0, items: {type: object}}
+        error:
+          $ref: '#/components/schemas/Error'
+components:
+  schemas:
+    Error:
+      type: object
+      required:
+      - code
+      - message
+      - requestId
+      properties:
+        code:
+          type: string
+          minLength: 1
+        message:
+          type: string
+          minLength: 1
+        requestId:
+          type: string
+          minLength: 1
+      additionalProperties: false
+    Ask:
+      type: object
+      required:
+      - question
+      properties:
+        question:
+          type: string
+          minLength: 1
+          maxLength: 2000
+        sessionId:
+          type: string
+          minLength: 1
+        agent:
+          type: string
+          enum:
+          - jpush
+          - ma
+          default: jpush
+      additionalProperties: false
+    Citation:
+      type: object
+      required:
+      - chunkId
+      - versionId
+      - title
+      - section
+      - sourceUrl
+      properties:
+        chunkId:
+          type: string
+          minLength: 1
+        versionId:
+          type: string
+          minLength: 1
+        title:
+          type: string
+          minLength: 1
+        section:
+          type: string
+          minLength: 1
+        sourceUrl:
+          type: string
+          format: uri
+        baseId:
+          type: string
+          format: uuid
+        baseName:
+          type: string
+      additionalProperties: false
+    Answer:
+      oneOf:
+      - type: object
+        required:
+        - requestId
+        - sessionId
+        - answer
+        - citations
+        - status
+        properties:
+          requestId:
+            type: string
+            minLength: 1
+          sessionId:
+            type: string
+            minLength: 1
+          answer:
+            type: string
+            minLength: 1
+          citations:
+            type: array
+            items:
+              $ref: '#/components/schemas/Citation'
+            minItems: 1
+          status:
+            type: string
+            enum:
+            - ANSWERED
+        additionalProperties: false
+      - type: object
+        required:
+        - requestId
+        - sessionId
+        - answer
+        - citations
+        - status
+        properties:
+          requestId:
+            type: string
+            minLength: 1
+          sessionId:
+            type: string
+            minLength: 1
+          answer:
+            type: string
+            minLength: 1
+          citations:
+            type: array
+            items:
+              $ref: '#/components/schemas/Citation'
+            maxItems: 0
+          status:
+            type: string
+            enum:
+            - CLARIFICATION_REQUIRED
+            - INSUFFICIENT_EVIDENCE
+            - RESTRICTED
+        additionalProperties: false
+    Unavailable:
+      type: object
+      required:
+      - requestId
+      - status
+      - answer
+      - citations
+      properties:
+        requestId:
+          type: string
+          minLength: 1
+        sessionId:
+          type: string
+          minLength: 1
+        answer:
+          type: string
+          description: 本地摘录或生成式回答，按纯文本显示。链接仅取自 citations。
+          minLength: 1
+        citations:
+          type: array
+          items:
+            $ref: '#/components/schemas/Citation'
+        status:
+          type: string
+          enum:
+          - TEMPORARILY_UNAVAILABLE
+      additionalProperties: false
+    Progress:
+      type: object
+      required:
+      - stage
+      - message
+      - elapsedMs
+      - hits
+      properties:
+        stage:
+          type: string
+          enum:
+          - accepted
+          - plan
+          - retrieve
+          - rank
+          - check
+          - generate
+          - retry
+          - verify
+          - complete
+          - decline
+        message:
+          type: string
+        elapsedMs:
+          type: integer
+          minimum: 0
+        query:
+          type: string
+          nullable: true
+        hits:
+          type: array
+          items:
+            type: object
+            properties:
+              baseName:
+                type: string
+                nullable: true
+              section:
+                type: string
+    Delta:
+      type: object
+      required:
+      - text
+      properties:
+        text:
+          type: string
+  responses:
+    Http400:
+      description: 参数错误
+      headers:
+        X-Request-Id:
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Http403:
+      description: 禁止访问
+      headers:
+        X-Request-Id:
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Http404:
+      description: 资源不存在
+      headers:
+        X-Request-Id:
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Http409:
+      description: 状态冲突
+      headers:
+        X-Request-Id:
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Http413:
+      description: 超过大小上限
+      headers:
+        X-Request-Id:
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Http415:
+      description: 媒体类型不支持
+      headers:
+        X-Request-Id:
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Http429:
+      description: 请求超限
+      headers:
+        X-Request-Id:
+          required: true
+          schema:
+            type: string
+            minLength: 1
+        Retry-After:
+          schema:
+            type: integer
+            minimum: 0
+          description: 秒
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Http503:
+      description: 服务不可用
+      headers:
+        X-Request-Id:
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Unavailable'

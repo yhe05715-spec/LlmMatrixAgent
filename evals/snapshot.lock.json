@@ -1,0 +1,17 @@
+{
+  "snapshot": "jpush-rest-v3-notes-1",
+  "sha256": {
+    "corpus.json": "5b9f9b369cd2cd5eee999f0e230f472f7b83ea110c5fc509a0755b7582e881e8",
+    "cases.json": "c1f2caa812b41d294dd2cbd9f97ce18ef3eab306ada33b10db09177edd6ba9ae",
+    "corpus/01-devices.md": "1cf0f52b965bca4756e67c9f6c14376d845437747a18e3d3accfc970d28ba2c1",
+    "corpus/02-tags.md": "2255acc3af8a98e1ff9588020485782d38fa9027b39a0482bed669eece883ab1",
+    "corpus/03-alias.md": "b2db8979fb1cca69cf871bd470595f43750a4bbab3147035fad94b3dd6b700e1",
+    "corpus/04-platform.md": "d5a7bceca6064cec2ba3549eac32821ffdbf88995d4b747a85f8271db5028432",
+    "corpus/05-payload.md": "4f2eed40e590725a9b17d6d1b720155addf9ffcc5d5a0d75e78870b7e0062914",
+    "corpus/06-ios.md": "1ec392187c3dabde599eae962f54dc111b1d6e8bacabc3f5b9e7112af536ea62",
+    "corpus/07-offline.md": "5a237cd7165f64ff78711f485448e7b19627f82e5a3144813a6a906226356fc6",
+    "corpus/08-android.md": "d11e0cac2f506b791e34e40877662495e049c2041c0096fc7bec02a08e54679b",
+    "corpus/09-request.md": "4c58569f69d407e3ac46cfc71f0d3d12a6560c11ea98f7253eb19f6da4b69752",
+    "corpus/10-response.md": "2d94ebdcfdbeb31558ad3deba40d44cae4632c4d47d905801d277537d350d1b2"
+  }
+}

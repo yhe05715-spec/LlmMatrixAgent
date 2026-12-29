@@ -1,0 +1,628 @@
+openapi: 3.0.3
+info:
+  title: LLM Matrix platform
+  version: 0.2.0-draft
+security:
+- applicationKey: []
+paths:
+  /api/v1/retrievals:
+    post:
+      operationId: retrieve
+      summary: 公开库混合检索及确定性门槛
+      responses:
+        '200':
+          description: 成功
+          headers:
+            X-Request-Id:
+              required: true
+              schema:
+                type: string
+                minLength: 1
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Results'
+        '400':
+          $ref: '#/components/responses/Http400'
+        '401':
+          $ref: '#/components/responses/Http401'
+        '403':
+          $ref: '#/components/responses/Http403'
+        '404':
+          $ref: '#/components/responses/Http404'
+        '409':
+          $ref: '#/components/responses/Http409'
+        '413':
+          $ref: '#/components/responses/Http413'
+        '415':
+          $ref: '#/components/responses/Http415'
+        '429':
+          $ref: '#/components/responses/Http429'
+        '503':
+          $ref: '#/components/responses/Http503'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Query'
+  /api/v1/evidence/check:
+    post:
+      operationId: check
+      summary: 复核版本和权限
+      responses:
+        '200':
+          description: 成功
+          headers:
+            X-Request-Id:
+              required: true
+              schema:
+                type: string
+                minLength: 1
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Checked'
+        '400':
+          $ref: '#/components/responses/Http400'
+        '401':
+          $ref: '#/components/responses/Http401'
+        '403':
+          $ref: '#/components/responses/Http403'
+        '404':
+          $ref: '#/components/responses/Http404'
+        '409':
+          $ref: '#/components/responses/Http409'
+        '413':
+          $ref: '#/components/responses/Http413'
+        '415':
+          $ref: '#/components/responses/Http415'
+        '429':
+          $ref: '#/components/responses/Http429'
+        '503':
+          $ref: '#/components/responses/Http503'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Check'
+  /v1/chat/completions:
+    post:
+      operationId: complete
+      summary: 按应用授权模型别名，非流式
+      responses:
+        '200':
+          description: 成功
+          headers:
+            X-Request-Id:
+              required: true
+              schema:
+                type: string
+                minLength: 1
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Completion'
+        '400':
+          $ref: '#/components/responses/Chat400'
+        '401':
+          $ref: '#/components/responses/Chat401'
+        '403':
+          $ref: '#/components/responses/Chat403'
+        '404':
+          $ref: '#/components/responses/Chat404'
+        '409':
+          $ref: '#/components/responses/Chat409'
+        '413':
+          $ref: '#/components/responses/Chat413'
+        '415':
+          $ref: '#/components/responses/Chat415'
+        '429':
+          $ref: '#/components/responses/Chat429'
+        '503':
+          $ref: '#/components/responses/Chat503'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Chat'
+components:
+  securitySchemes:
+    applicationKey:
+      type: http
+      scheme: bearer
+  schemas:
+    Error:
+      type: object
+      required:
+      - code
+      - message
+      - requestId
+      properties:
+        code:
+          type: string
+          minLength: 1
+        message:
+          type: string
+          minLength: 1
+        requestId:
+          type: string
+          minLength: 1
+      additionalProperties: false
+    Evidence:
+      type: object
+      required:
+      - chunkId
+      - versionId
+      - title
+      - section
+      - sourceUrl
+      - content
+      properties:
+        chunkId:
+          type: string
+          minLength: 1
+        versionId:
+          type: string
+          minLength: 1
+        title:
+          type: string
+          minLength: 1
+        section:
+          type: string
+          minLength: 1
+        sourceUrl:
+          type: string
+          format: uri
+        content:
+          type: string
+          minLength: 1
+        baseId: &id001
+          type: string
+          format: uuid
+        baseName:
+          type: string
+      additionalProperties: false
+    Query:
+      type: object
+      required:
+      - query
+      properties:
+        query:
+          type: string
+          minLength: 1
+          maxLength: 2000
+        topK:
+          type: integer
+          minimum: 1
+          maximum: 10
+          default: 5
+        platform:
+          type: string
+          minLength: 1
+        appliesTo:
+          type: string
+          minLength: 1
+        baseIds:
+          type: array
+          items: *id001
+          uniqueItems: true
+          minItems: 1
+      additionalProperties: false
+    Results:
+      type: object
+      required:
+      - items
+      - gate
+      - reason
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Evidence'
+        gate:
+          type: string
+          enum:
+          - PASS
+          - CLARIFY
+          - INSUFFICIENT
+        reason:
+          type: string
+          minLength: 1
+      additionalProperties: false
+    Check:
+      type: object
+      required:
+      - items
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            required:
+            - chunkId
+            - versionId
+            properties:
+              chunkId:
+                type: string
+                minLength: 1
+              versionId:
+                type: string
+                minLength: 1
+            additionalProperties: false
+          minItems: 1
+          maxItems: 10
+      additionalProperties: false
+    Checked:
+      type: object
+      required:
+      - valid
+      properties:
+        valid:
+          type: boolean
+      additionalProperties: false
+    Chat:
+      type: object
+      required:
+      - model
+      - messages
+      properties:
+        model:
+          type: string
+          enum:
+          - public-chat
+          - private-test
+        messages:
+          type: array
+          items:
+            type: object
+            required:
+            - role
+            - content
+            properties:
+              role:
+                type: string
+                enum:
+                - user
+                - assistant
+                - system
+              content:
+                type: string
+                minLength: 1
+            additionalProperties: false
+          minItems: 1
+        stream:
+          type: boolean
+          enum:
+          - false
+          default: false
+        temperature:
+          type: number
+        max_tokens:
+          type: integer
+          minimum: 1
+          maximum: 1024
+      additionalProperties: false
+    Completion:
+      type: object
+      required:
+      - id
+      - object
+      - created
+      - model
+      - choices
+      properties:
+        id:
+          type: string
+          minLength: 1
+        object:
+          type: string
+          enum:
+          - chat.completion
+        created:
+          type: integer
+          minimum: 0
+        model:
+          type: string
+          minLength: 1
+        choices:
+          type: array
+          items:
+            type: object
+            required:
+            - index
+            - message
+            - finish_reason
+            properties:
+              index:
+                type: integer
+                minimum: 0
+              message:
+                type: object
+                required:
+                - role
+                - content
+                properties:
+                  role:
+                    type: string
+                    enum:
+                    - assistant
+                  content:
+                    type: string
+                    minLength: 1
+                additionalProperties: false
+              finish_reason:
+                type: string
+                minLength: 1
+            additionalProperties: false
+          minItems: 1
+        usage:
+          type: object
+          required:
+          - prompt_tokens
+          - completion_tokens
+          - total_tokens
+          properties:
+            prompt_tokens:
+              type: integer
+              minimum: 0
+            completion_tokens:
+              type: integer
+              minimum: 0
+            total_tokens:
+              type: integer
+              minimum: 0
+          additionalProperties: false
+      additionalProperties: false
+    ChatError:
+      type: object
+      required:
+      - error
+      properties:
+        error:
+          type: object
+          required:
+          - message
+          - type
+          - code
+          properties:
+            message:
+              type: string
+              minLength: 1
+            type:
+              type: string
+              minLength: 1
+            code:
+              type: string
+              minLength: 1
+          additionalProperties: false
+      additionalProperties: false
+  responses:
+    Http400:
+      description: 参数错误
+      headers:
+        X-Request-Id:
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Http401:
+      description: 应用凭据无效
+      headers:
+        X-Request-Id:
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Http403:
+      description: 禁止访问
+      headers:
+        X-Request-Id:
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Http404:
+      description: 资源不存在
+      headers:
+        X-Request-Id:
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Http409:
+      description: 状态冲突
+      headers:
+        X-Request-Id:
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Http413:
+      description: 超过大小上限
+      headers:
+        X-Request-Id:
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Http415:
+      description: 媒体类型不支持
+      headers:
+        X-Request-Id:
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Http429:
+      description: 请求超限
+      headers:
+        X-Request-Id:
+          required: true
+          schema:
+            type: string
+            minLength: 1
+        Retry-After:
+          schema:
+            type: integer
+            minimum: 0
+          description: 秒
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Http503:
+      description: 服务不可用
+      headers:
+        X-Request-Id:
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Chat400:
+      description: 参数错误
+      headers:
+        X-Request-Id:
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ChatError'
+    Chat401:
+      description: 应用凭据无效
+      headers:
+        X-Request-Id:
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ChatError'
+    Chat403:
+      description: 禁止访问
+      headers:
+        X-Request-Id:
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ChatError'
+    Chat404:
+      description: 资源不存在
+      headers:
+        X-Request-Id:
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ChatError'
+    Chat409:
+      description: 状态冲突
+      headers:
+        X-Request-Id:
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ChatError'
+    Chat413:
+      description: 超过大小上限
+      headers:
+        X-Request-Id:
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ChatError'
+    Chat415:
+      description: 媒体类型不支持
+      headers:
+        X-Request-Id:
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ChatError'
+    Chat429:
+      description: 请求超限
+      headers:
+        X-Request-Id:
+          required: true
+          schema:
+            type: string
+            minLength: 1
+        Retry-After:
+          schema:
+            type: integer
+            minimum: 0
+          description: 秒
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ChatError'
+    Chat503:
+      description: 服务不可用
+      headers:
+        X-Request-Id:
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ChatError'

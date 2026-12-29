@@ -1,0 +1,16 @@
+{
+  "snapshot": "jpush-rest-v3-notes-1",
+  "officialReferences": ["https://docs.jiguang.cn/jpush/server/push/rest_api_v3_push"],
+  "documents": [
+    {"id":"01-devices","title":"指定设备与发送数量","sourceUrl":"https://example.invalid/jpush-eval/v1/01-devices.md","appliesTo":"v3"},
+    {"id":"02-tags","title":"标签筛选组合","sourceUrl":"https://example.invalid/jpush-eval/v1/02-tags.md","appliesTo":"v3"},
+    {"id":"03-alias","title":"用户别名与广播范围","sourceUrl":"https://example.invalid/jpush-eval/v1/03-alias.md","appliesTo":"v3"},
+    {"id":"04-platform","title":"选择接收平台","sourceUrl":"https://example.invalid/jpush-eval/v1/04-platform.md","appliesTo":"v3"},
+    {"id":"05-payload","title":"通知和应用内自定义消息","sourceUrl":"https://example.invalid/jpush-eval/v1/05-payload.md","appliesTo":"v3"},
+    {"id":"06-ios","title":"iOS APNs 环境与通知合并","sourceUrl":"https://example.invalid/jpush-eval/v1/06-ios.md","appliesTo":"v3"},
+    {"id":"07-offline","title":"离线消息保留时间","sourceUrl":"https://example.invalid/jpush-eval/v1/07-offline.md","appliesTo":"v3"},
+    {"id":"08-android","title":"Android 通知展开样式","sourceUrl":"https://example.invalid/jpush-eval/v1/08-android.md","appliesTo":"v3"},
+    {"id":"09-request","title":"Push API 方法和鉴权错误","sourceUrl":"https://example.invalid/jpush-eval/v1/09-request.md","appliesTo":"v3"},
+    {"id":"10-response","title":"推送响应标识与参数错误","sourceUrl":"https://example.invalid/jpush-eval/v1/10-response.md","appliesTo":"v3"}
+  ]
+}

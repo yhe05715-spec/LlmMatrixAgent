@@ -1,0 +1,19 @@
+server:
+  address: ${SERVER_ADDRESS:127.0.0.1}
+  port: ${SERVER_PORT:8081}
+  forward-headers-strategy: none
+  tomcat:
+    connection-timeout: 5s
+  error:
+    include-message: never
+    include-stacktrace: never
+spring:
+  application:
+    name: llm-matrix-agent
+agent:
+  platform-url: ${PLATFORM_URL:http://127.0.0.1:8080}
+  platform-api-key: ${PLATFORM_API_KEY:}
+  ma-platform-api-key: ${MA_PLATFORM_API_KEY:}
+  cookie-secure: ${AGENT_COOKIE_SECURE:false}
+  public-origin: ${AGENT_PUBLIC_ORIGIN:}
+  trusted-proxy: ${AGENT_TRUSTED_PROXY:}

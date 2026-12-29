@@ -1,0 +1,20 @@
+server:
+  address: 127.0.0.1
+  port: 8091
+spring:
+  ai:
+    mcp:
+      server:
+        name: llm-matrix-weather
+        version: 0.1.0
+        protocol: STREAMABLE
+        type: SYNC
+        streamable-http:
+          mcp-endpoint: /mcp
+        capabilities:
+          completion: false
+          prompt: false
+          resource: false
+        tool-change-notification: false
+        annotation-scanner:
+          enabled: false

@@ -1,0 +1,311 @@
+openapi: 3.0.3
+info:
+  title: LLM Matrix agent
+  version: 0.2.0-draft
+paths:
+  /api/support/chat:
+    post:
+      operationId: ask
+      summary: 首问自动创建会话，后续携带 ID 和 Cookie
+      parameters:
+      - name: matrix_visitor
+        in: cookie
+        required: false
+        schema:
+          type: string
+          minLength: 1
+      responses:
+        '200':
+          description: 成功
+          headers:
+            X-Request-Id:
+              required: true
+              schema:
+                type: string
+                minLength: 1
+            Set-Cookie:
+              schema:
+                type: string
+                minLength: 1
+              description: 首问设置 matrix_visitor，后续按会话绑定校验
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Answer'
+        '400':
+          $ref: '#/components/responses/Http400'
+        '403':
+          $ref: '#/components/responses/Http403'
+        '404':
+          $ref: '#/components/responses/Http404'
+        '409':
+          $ref: '#/components/responses/Http409'
+        '413':
+          $ref: '#/components/responses/Http413'
+        '415':
+          $ref: '#/components/responses/Http415'
+        '429':
+          $ref: '#/components/responses/Http429'
+        '503':
+          $ref: '#/components/responses/Http503'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Ask'
+components:
+  schemas:
+    Error:
+      type: object
+      required:
+      - code
+      - message
+      - requestId
+      properties:
+        code:
+          type: string
+          minLength: 1
+        message:
+          type: string
+          minLength: 1
+        requestId:
+          type: string
+          minLength: 1
+      additionalProperties: false
+    Ask:
+      type: object
+      required:
+      - question
+      properties:
+        question:
+          type: string
+          minLength: 1
+          maxLength: 2000
+        sessionId:
+          type: string
+          minLength: 1
+        agent:
+          type: string
+          enum:
+          - jpush
+          - ma
+          default: jpush
+      additionalProperties: false
+    Citation:
+      type: object
+      required:
+      - chunkId
+      - versionId
+      - title
+      - section
+      - sourceUrl
+      properties:
+        chunkId:
+          type: string
+          minLength: 1
+        versionId:
+          type: string
+          minLength: 1
+        title:
+          type: string
+          minLength: 1
+        section:
+          type: string
+          minLength: 1
+        sourceUrl:
+          type: string
+          format: uri
+        baseId:
+          type: string
+          format: uuid
+        baseName:
+          type: string
+      additionalProperties: false
+    Answer:
+      oneOf:
+      - type: object
+        required:
+        - requestId
+        - sessionId
+        - answer
+        - citations
+        - status
+        properties:
+          requestId:
+            type: string
+            minLength: 1
+          sessionId:
+            type: string
+            minLength: 1
+          answer:
+            type: string
+            minLength: 1
+          citations:
+            type: array
+            items:
+              $ref: '#/components/schemas/Citation'
+            minItems: 1
+          status:
+            type: string
+            enum:
+            - ANSWERED
+        additionalProperties: false
+      - type: object
+        required:
+        - requestId
+        - sessionId
+        - answer
+        - citations
+        - status
+        properties:
+          requestId:
+            type: string
+            minLength: 1
+          sessionId:
+            type: string
+            minLength: 1
+          answer:
+            type: string
+            minLength: 1
+          citations:
+            type: array
+            items:
+              $ref: '#/components/schemas/Citation'
+            maxItems: 0
+          status:
+            type: string
+            enum:
+            - CLARIFICATION_REQUIRED
+            - INSUFFICIENT_EVIDENCE
+            - RESTRICTED
+        additionalProperties: false
+    Unavailable:
+      type: object
+      required:
+      - requestId
+      - status
+      - answer
+      - citations
+      properties:
+        requestId:
+          type: string
+          minLength: 1
+        sessionId:
+          type: string
+          minLength: 1
+        answer:
+          type: string
+          description: 本地摘录或生成式回答，按纯文本显示。链接仅取自 citations。
+          minLength: 1
+        citations:
+          type: array
+          items:
+            $ref: '#/components/schemas/Citation'
+        status:
+          type: string
+          enum:
+          - TEMPORARILY_UNAVAILABLE
+      additionalProperties: false
+  responses:
+    Http400:
+      description: 参数错误
+      headers:
+        X-Request-Id:
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Http403:
+      description: 禁止访问
+      headers:
+        X-Request-Id:
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Http404:
+      description: 资源不存在
+      headers:
+        X-Request-Id:
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Http409:
+      description: 状态冲突
+      headers:
+        X-Request-Id:
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Http413:
+      description: 超过大小上限
+      headers:
+        X-Request-Id:
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Http415:
+      description: 媒体类型不支持
+      headers:
+        X-Request-Id:
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Http429:
+      description: 请求超限
+      headers:
+        X-Request-Id:
+          required: true
+          schema:
+            type: string
+            minLength: 1
+        Retry-After:
+          schema:
+            type: integer
+            minimum: 0
+          description: 秒
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Http503:
+      description: 服务不可用
+      headers:
+        X-Request-Id:
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Unavailable'

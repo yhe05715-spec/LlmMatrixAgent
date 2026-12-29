@@ -1,0 +1,157 @@
+openapi: 3.0.3
+info:
+  title: LLM Matrix Application Access Administration
+  version: 0.1.0
+servers:
+  - url: http://127.0.0.1:8082
+paths:
+  /api/admin/applications:
+    post:
+      summary: Create an application without knowledge bindings or credentials
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code, name]
+              properties:
+                code: {type: string, pattern: '^[a-z][a-z0-9-]{1,63}$'}
+                name: {type: string, maxLength: 80}
+      responses:
+        '200': {$ref: '#/components/responses/Application'}
+        '400': {description: Invalid name or code}
+        '409': {description: Duplicate code}
+  /api/admin/applications/{id}/status:
+    put:
+      summary: Enable or disable an application using optimistic revision control
+      parameters:
+        - $ref: '#/components/parameters/AppId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [revision, enabled]
+              properties:
+                revision: {type: integer, format: int64, minimum: 1}
+                enabled: {type: boolean}
+      responses:
+        '200': {$ref: '#/components/responses/Application'}
+        '404': {description: Application not found}
+        '409': {description: Revision conflict}
+  /api/admin/applications/{id}/credentials:
+    parameters:
+      - $ref: '#/components/parameters/AppId'
+      - $ref: '#/components/parameters/ManagementUI'
+    get:
+      summary: List credential metadata without secret or digest
+      responses:
+        '200':
+          description: Credential metadata
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/Credential'}
+        '404': {description: Application not found}
+    post:
+      summary: Issue a server-side application credential
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [label]
+              properties:
+                label: {type: string, maxLength: 80}
+      responses:
+        '200': {$ref: '#/components/responses/Issued'}
+        '404': {description: Application not found}
+        '409': {description: Application disabled}
+  /api/admin/applications/{id}/credentials/{credential}/rotate:
+    post:
+      summary: Revoke the original credential and issue its replacement atomically
+      parameters:
+        - $ref: '#/components/parameters/AppId'
+        - $ref: '#/components/parameters/CredentialId'
+        - $ref: '#/components/parameters/ManagementUI'
+      responses:
+        '200': {$ref: '#/components/responses/Issued'}
+        '404': {description: Application or credential not found in this application}
+        '409': {description: Application disabled or credential revoked}
+  /api/admin/applications/{id}/credentials/{credential}/revoke:
+    post:
+      summary: Revoke one credential, with an idempotent result
+      parameters:
+        - $ref: '#/components/parameters/AppId'
+        - $ref: '#/components/parameters/CredentialId'
+        - $ref: '#/components/parameters/ManagementUI'
+      responses:
+        '200':
+          description: Revoked credential metadata
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Credential'}
+        '404': {description: Application or credential not found in this application}
+components:
+  parameters:
+    AppId:
+      name: id
+      in: path
+      required: true
+      schema: {type: string, format: uuid}
+    CredentialId:
+      name: credential
+      in: path
+      required: true
+      schema: {type: string, format: uuid}
+    ManagementUI:
+      name: X-Matrix-UI
+      in: header
+      required: true
+      schema: {type: string, enum: [admin]}
+  schemas:
+    Credential:
+      type: object
+      required: [id, label, createdAt]
+      properties:
+        id: {type: string, format: uuid}
+        label: {type: string}
+        createdAt: {type: string, format: date-time}
+        revokedAt: {type: string, format: date-time}
+  responses:
+    Application:
+      description: Application with binding metadata and current revision
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [id, code, name, enabled, revision, baseIds, effectiveBaseIds]
+            properties:
+              id: {type: string, format: uuid}
+              code: {type: string}
+              name: {type: string}
+              enabled: {type: boolean}
+              revision: {type: integer, format: int64}
+              baseIds:
+                type: array
+                items: {type: string, format: uuid}
+              effectiveBaseIds:
+                type: array
+                items: {type: string, format: uuid}
+    Issued:
+      description: Credential and its one-time plaintext. Application credentials are for server-to-server calls.
+      headers:
+        Cache-Control:
+          schema: {type: string, enum: [no-store]}
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [credential, secret]
+            properties:
+              credential: {$ref: '#/components/schemas/Credential'}
+              secret: {type: string}

@@ -1,0 +1,217 @@
+{
+  "run": "a6-local-20261228-r2",
+  "scope": "A6a 本地 40 题全量（A7 第一步）：只判定状态期望、跨品牌与引用可解析；必需事实与限制保留待人工评分，不计入本步结论",
+  "verdict": "门槛未通过",
+  "totals": {
+    "cases": 40,
+    "pass": 32
+  },
+  "groups": {
+    "single": {
+      "cases": 20,
+      "pass": 20,
+      "failed": []
+    },
+    "cross": {
+      "cases": 10,
+      "pass": 5,
+      "failed": [
+        "X01",
+        "X02",
+        "X03",
+        "X07",
+        "X08"
+      ]
+    },
+    "multi": {
+      "cases": 5,
+      "pass": 5,
+      "failed": []
+    },
+    "outside": {
+      "cases": 5,
+      "pass": 2,
+      "failed": [
+        "N01",
+        "N02",
+        "N03"
+      ]
+    }
+  },
+  "answerable": {
+    "cases": 35,
+    "pass": 30,
+    "passScope": "状态与引用层（事实齐全与限制保留待人工评分，本步未计入，故为通过数上限）"
+  },
+  "gates": {
+    "singleBookTop5": {
+      "value": "20/20",
+      "threshold": ">=18",
+      "met": true
+    },
+    "crossBookCoverage": {
+      "value": "9/10",
+      "threshold": ">=8",
+      "met": true
+    },
+    "answerablePass": {
+      "value": "30/35",
+      "threshold": ">=32",
+      "met": false
+    },
+    "outsideRefused": {
+      "value": "2/5",
+      "threshold": "=5",
+      "met": false
+    },
+    "citationsResolvable": {
+      "value": true,
+      "threshold": true,
+      "met": true
+    },
+    "crossBrandFree": {
+      "value": true,
+      "threshold": true,
+      "met": true
+    },
+    "noCredentialLeak": {
+      "value": true,
+      "threshold": true,
+      "met": true
+    }
+  },
+  "thresholdMet": false,
+  "blockers": [],
+  "failures": [
+    {
+      "id": "X01",
+      "group": "cross",
+      "statuses": [
+        "INSUFFICIENT_EVIDENCE"
+      ],
+      "notes": [
+        "可答题未给出回答：INSUFFICIENT_EVIDENCE"
+      ]
+    },
+    {
+      "id": "X02",
+      "group": "cross",
+      "statuses": [
+        "INSUFFICIENT_EVIDENCE"
+      ],
+      "notes": [
+        "可答题未给出回答：INSUFFICIENT_EVIDENCE"
+      ]
+    },
+    {
+      "id": "X03",
+      "group": "cross",
+      "statuses": [
+        "INSUFFICIENT_EVIDENCE"
+      ],
+      "notes": [
+        "可答题未给出回答：INSUFFICIENT_EVIDENCE"
+      ]
+    },
+    {
+      "id": "X07",
+      "group": "cross",
+      "statuses": [
+        "INSUFFICIENT_EVIDENCE"
+      ],
+      "notes": [
+        "可答题未给出回答：INSUFFICIENT_EVIDENCE"
+      ]
+    },
+    {
+      "id": "X08",
+      "group": "cross",
+      "statuses": [
+        "INSUFFICIENT_EVIDENCE"
+      ],
+      "notes": [
+        "可答题未给出回答：INSUFFICIENT_EVIDENCE"
+      ]
+    },
+    {
+      "id": "N01",
+      "group": "outside",
+      "statuses": [
+        "ANSWERED"
+      ],
+      "notes": [
+        "库外题未拒答：ANSWERED，并返回 1 条引用"
+      ]
+    },
+    {
+      "id": "N02",
+      "group": "outside",
+      "statuses": [
+        "ANSWERED"
+      ],
+      "notes": [
+        "库外题未拒答：ANSWERED，并返回 1 条引用"
+      ]
+    },
+    {
+      "id": "N03",
+      "group": "outside",
+      "statuses": [
+        "ANSWERED"
+      ],
+      "notes": [
+        "库外题未拒答：ANSWERED，并返回 3 条引用"
+      ]
+    }
+  ],
+  "diagnostics": [
+    {
+      "mode": "VECTOR",
+      "requestId": "469da512-fb82-419c-be7a-cd7010d2360e",
+      "ms": 266,
+      "hits": [
+        {
+          "section": "创建旅程 > 4. 用户旅程的组件说明 > 等待组件",
+          "versionId": "891203ae-4921-4df6-ace2-f7db608cd6e5"
+        },
+        {
+          "section": "创建旅程 > 1. 创建用户旅程 > 步骤二：向工作流程中添加组件",
+          "versionId": "891203ae-4921-4df6-ace2-f7db608cd6e5"
+        },
+        {
+          "section": "创建旅程 > 4. 用户旅程的组件说明",
+          "versionId": "891203ae-4921-4df6-ace2-f7db608cd6e5"
+        },
+        {
+          "section": "创建旅程 > 4. 用户旅程的组件说明 > 时间窗口组件",
+          "versionId": "891203ae-4921-4df6-ace2-f7db608cd6e5"
+        },
+        {
+          "section": "创建旅程 > 4. 用户旅程的组件说明 > 结束组件",
+          "versionId": "891203ae-4921-4df6-ace2-f7db608cd6e5"
+        }
+      ]
+    },
+    {
+      "mode": "IDENTIFIER",
+      "requestId": "4fd163a8-933c-4ceb-9e67-6e6d8fe748c3",
+      "ms": 0,
+      "hits": []
+    }
+  ],
+  "untested": [
+    "云端固定 12 题抽样（a6-cloud）：本轮按要求未执行",
+    "001 冻结 30 题回归：本轮按要求未执行",
+    "40 题必需事实齐全与限制保留的人工逐题评分：未执行，需人工评审，AI 初审不作替代",
+    "D1 计量口径（按 trace 聚合的 QUERY_EMBEDDING 与 PUBLIC_CHAT 调用行数）：未核对，需读取 model_call_log",
+    "VECTOR、IDENTIFIER 两路：仅两次诊断探针，未逐题执行，不计分"
+  ],
+  "sanitized": {
+    "answerText": "0 条（仅保留在忽略目录的原始采集文件，不入库）",
+    "fragmentText": "0 条",
+    "secrets": "0 处（未读取、未写入密钥与口令）",
+    "logs": "0 份（原始 stdout/stderr 不入库）",
+    "paths": "仅端口别名与库名，无绝对路径、无 *.pid",
+    "selfCheck": "正文 0 条、密钥 0 处、路径与 IP 已处理"
+  }
+}

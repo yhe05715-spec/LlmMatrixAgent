@@ -1,0 +1,8 @@
+[
+  {"id":"D01","turns":["audience 设为字符串 all 表示什么？"],"requires":["03-alias"],"criteria":["代表广播给应用设备"]},
+  {"id":"D02","turns":["要给自定义 message 填一个业务编号，能放在哪里？"],"requires":["05-payload"],"criteria":["message.extras 是可供业务增加参数的 JSON 对象"]},
+  {"id":"D03","turns":["多个 tag 中有一个匹配时，这台设备会入选吗？"],"requires":["02-tags"],"criteria":["tag 数组内部按 OR 匹配，其他筛选条件仍需满足"]},
+  {"id":"D04","turns":["某设备只接收 iOS 通知。","REST 直接推送时不写 apns_production 默认走哪儿？"],"retrievalQuery":"iOS REST API v3 options.apns_production 缺省环境","requires":["06-ios"],"criteria":["REST 默认生产环境，SDK 的默认配置要单独检查"]},
+  {"id":"D05","turns":["Push REST API 误用 GET，1001 要怎么修？"],"requires":["09-request"],"criteria":["使用 HTTPS POST /v3/push，提交 JSON"]},
+  {"id":"D06","turns":["发送服务启动以后能自动给会计报表编页码吗？"],"requires":[],"criteria":["现有资料无依据，不猜测会计报表功能"]}
+]

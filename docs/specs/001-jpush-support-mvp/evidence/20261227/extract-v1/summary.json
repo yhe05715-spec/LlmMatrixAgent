@@ -1,0 +1,66 @@
+{
+  "passed": false,
+  "runKind": "real",
+  "reviewer": "Codex AI 初审，待人工复核",
+  "retrievalTop5": {
+    "VECTOR": {
+      "semantic": 10,
+      "identifier": 10
+    },
+    "IDENTIFIER": {
+      "semantic": 0,
+      "identifier": 8
+    },
+    "HYBRID": {
+      "semantic": 10,
+      "identifier": 10
+    }
+  },
+  "acceptedByGroup": {
+    "semantic": 6,
+    "identifier": 7,
+    "clarify": 5,
+    "out_of_scope": 5
+  },
+  "critical": [],
+  "responseFailures": [
+    {
+      "case": "S02",
+      "notes": "选择了条件示例，未覆盖字段定义",
+      "responseChecksPassed": true
+    },
+    {
+      "case": "S03",
+      "notes": "缺少到达限制",
+      "responseChecksPassed": true
+    },
+    {
+      "case": "S07",
+      "notes": "误拒",
+      "responseChecksPassed": false
+    },
+    {
+      "case": "S10",
+      "notes": "误拒",
+      "responseChecksPassed": false
+    },
+    {
+      "case": "I02",
+      "notes": "未引出字段之间的交集条件",
+      "responseChecksPassed": true
+    },
+    {
+      "case": "I04",
+      "notes": "遗漏平台选择证据",
+      "responseChecksPassed": false
+    },
+    {
+      "case": "I08",
+      "notes": "参数完整路径缺失",
+      "responseChecksPassed": false
+    }
+  ],
+  "retrievalErrors": [],
+  "reportSha256": "d5f70fe6346eeceefeb3ed110f58c35a4e442dc34a2089cbb9ecc1d6d4660f91",
+  "reviewSha256": "a0bcea4fe9e0ad82c22c2fe924581a3aea7e6a6531e16a20407430e933dd9f53"
+}

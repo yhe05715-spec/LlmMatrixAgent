@@ -1,0 +1,1400 @@
+openapi: 3.0.3
+info:
+  title: LLM Matrix platform-admin
+  version: 0.2.0
+paths:
+  /api/admin/general/tools:
+    get:
+      operationId: listGeneralTools
+      summary: 查看工具注册、MCP 服务状态和通用助手授权状态
+      parameters:
+      - {name: Origin, in: header, required: true, schema: {type: string, format: uri}}
+      - {name: X-Matrix-UI, in: header, required: true, schema: {type: string, enum: [admin]}}
+      responses:
+        '200':
+          description: 工具清单
+          content:
+            application/json:
+              schema: {type: array, items: {type: object, required: [name, enabled, granted], properties: {name: {type: string}, description: {type: string}, server_code: {type: string, nullable: true}, enabled: {type: boolean}, online: {type: boolean}, granted: {type: boolean}}}}
+        '403': {description: 非本机管理请求}
+    post:
+      operationId: updateGeneralTool
+      summary: 启停工具并设置其对通用助手的授权
+      parameters:
+      - {name: Origin, in: header, required: true, schema: {type: string, format: uri}}
+      - {name: X-Matrix-UI, in: header, required: true, schema: {type: string, enum: [admin]}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [name, enabled, granted], properties: {name: {type: string}, enabled: {type: boolean}, granted: {type: boolean}}}
+      responses:
+        '200': {description: 更新后的工具清单}
+        '403': {description: 管理请求不允许或工具不存在}
+  /api/admin/general/discover:
+    post:
+      operationId: discoverGeneralMcpTools
+      summary: 对允许来源的 MCP Server 执行 initialize 与 tools/list 并更新目录
+      parameters:
+      - {name: Origin, in: header, required: true, schema: {type: string, format: uri}}
+      - {name: X-Matrix-UI, in: header, required: true, schema: {type: string, enum: [admin]}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [code, endpoint], properties: {code: {type: string, pattern: '^[a-z][a-z0-9]{1,15}$'}, endpoint: {type: string, format: uri}}}
+      responses:
+        '200': {description: 返回发现并登记的工具名数组}
+        '403': {description: MCP 地址不在 MCP_ALLOWED_ORIGINS 白名单或注册参数无效}
+        '502': {description: MCP 初始化或连接失败}
+  /api/admin/general/server:
+    post:
+      operationId: setGeneralMcpServerStatus
+      summary: 启用或停用已登记的 MCP Server
+      parameters:
+      - {name: Origin, in: header, required: true, schema: {type: string, format: uri}}
+      - {name: X-Matrix-UI, in: header, required: true, schema: {type: string, enum: [admin]}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [name, enabled], properties: {name: {type: string}, enabled: {type: boolean}}}
+      responses:
+        '200': {description: 更新后的工具清单}
+        '403': {description: MCP Server 不存在或管理请求不允许}
+  /api/admin/documents:
+    post:
+      operationId: upload
+      summary: 逐文件上传，处理成功自动生效
+      parameters:
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uri
+      - name: X-Matrix-UI
+        in: header
+        required: true
+        schema:
+          type: string
+          enum:
+          - admin
+      responses:
+        '200':
+          description: 成功
+          headers:
+            X-Request-Id:
+              required: true
+              schema:
+                type: string
+                minLength: 1
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Job'
+        '202':
+          description: 已受理
+          headers:
+            X-Request-Id:
+              required: true
+              schema:
+                type: string
+                minLength: 1
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Job'
+        '400':
+          $ref: '#/components/responses/Http400'
+        '403':
+          $ref: '#/components/responses/Http403'
+        '404':
+          $ref: '#/components/responses/Http404'
+        '409':
+          $ref: '#/components/responses/Http409'
+        '413':
+          $ref: '#/components/responses/Http413'
+        '415':
+          $ref: '#/components/responses/Http415'
+        '429':
+          $ref: '#/components/responses/Http429'
+        '503':
+          $ref: '#/components/responses/Http503'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Upload'
+    get:
+      operationId: documents
+      summary: 文档与最新任务
+      parameters:
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          default: 1
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 20
+      - name: baseId
+        schema:
+          type: string
+          format: uuid
+        in: query
+      responses:
+        '200':
+          description: 成功
+          headers:
+            X-Request-Id:
+              required: true
+              schema:
+                type: string
+                minLength: 1
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Documents'
+        '400':
+          $ref: '#/components/responses/Http400'
+        '403':
+          $ref: '#/components/responses/Http403'
+        '404':
+          $ref: '#/components/responses/Http404'
+        '409':
+          $ref: '#/components/responses/Http409'
+        '413':
+          $ref: '#/components/responses/Http413'
+        '415':
+          $ref: '#/components/responses/Http415'
+        '429':
+          $ref: '#/components/responses/Http429'
+        '503':
+          $ref: '#/components/responses/Http503'
+  /api/admin/documents/{id}:
+    get:
+      operationId: detail
+      summary: 详情及生效原文
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+      - name: baseId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+        description: 省略仅作用于原极光库
+      responses:
+        '200':
+          description: 成功
+          headers:
+            X-Request-Id:
+              required: true
+              schema:
+                type: string
+                minLength: 1
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Detail'
+        '400':
+          $ref: '#/components/responses/Http400'
+        '403':
+          $ref: '#/components/responses/Http403'
+        '404':
+          $ref: '#/components/responses/Http404'
+        '409':
+          $ref: '#/components/responses/Http409'
+        '413':
+          $ref: '#/components/responses/Http413'
+        '415':
+          $ref: '#/components/responses/Http415'
+        '429':
+          $ref: '#/components/responses/Http429'
+        '503':
+          $ref: '#/components/responses/Http503'
+  /api/admin/documents/{id}/chunks:
+    get:
+      operationId: chunks
+      summary: 生效版分块
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          default: 1
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 20
+      - name: baseId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+        description: 省略仅作用于原极光库
+      responses:
+        '200':
+          description: 成功
+          headers:
+            X-Request-Id:
+              required: true
+              schema:
+                type: string
+                minLength: 1
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Chunks'
+        '400':
+          $ref: '#/components/responses/Http400'
+        '403':
+          $ref: '#/components/responses/Http403'
+        '404':
+          $ref: '#/components/responses/Http404'
+        '409':
+          $ref: '#/components/responses/Http409'
+        '413':
+          $ref: '#/components/responses/Http413'
+        '415':
+          $ref: '#/components/responses/Http415'
+        '429':
+          $ref: '#/components/responses/Http429'
+        '503':
+          $ref: '#/components/responses/Http503'
+  /api/admin/documents/{id}/offline:
+    post:
+      operationId: offline
+      summary: 幂等下架
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uri
+      - name: X-Matrix-UI
+        in: header
+        required: true
+        schema:
+          type: string
+          enum:
+          - admin
+      - name: baseId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+        description: 省略仅作用于原极光库
+      responses:
+        '200':
+          description: 成功
+          headers:
+            X-Request-Id:
+              required: true
+              schema:
+                type: string
+                minLength: 1
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Document'
+        '400':
+          $ref: '#/components/responses/Http400'
+        '403':
+          $ref: '#/components/responses/Http403'
+        '404':
+          $ref: '#/components/responses/Http404'
+        '409':
+          $ref: '#/components/responses/Http409'
+        '413':
+          $ref: '#/components/responses/Http413'
+        '415':
+          $ref: '#/components/responses/Http415'
+        '429':
+          $ref: '#/components/responses/Http429'
+        '503':
+          $ref: '#/components/responses/Http503'
+  /api/admin/jobs/{id}:
+    get:
+      operationId: job
+      summary: 处理进度
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+      - name: baseId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+        description: 省略仅作用于原极光库
+      responses:
+        '200':
+          description: 成功
+          headers:
+            X-Request-Id:
+              required: true
+              schema:
+                type: string
+                minLength: 1
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Job'
+        '400':
+          $ref: '#/components/responses/Http400'
+        '403':
+          $ref: '#/components/responses/Http403'
+        '404':
+          $ref: '#/components/responses/Http404'
+        '409':
+          $ref: '#/components/responses/Http409'
+        '413':
+          $ref: '#/components/responses/Http413'
+        '415':
+          $ref: '#/components/responses/Http415'
+        '429':
+          $ref: '#/components/responses/Http429'
+        '503':
+          $ref: '#/components/responses/Http503'
+  /api/admin/jobs/{id}/retry:
+    post:
+      operationId: retry
+      summary: 重试最新失败任务
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uri
+      - name: X-Matrix-UI
+        in: header
+        required: true
+        schema:
+          type: string
+          enum:
+          - admin
+      - name: baseId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+        description: 省略仅作用于原极光库
+      responses:
+        '200':
+          description: 成功
+          headers:
+            X-Request-Id:
+              required: true
+              schema:
+                type: string
+                minLength: 1
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Job'
+        '202':
+          description: 已受理
+          headers:
+            X-Request-Id:
+              required: true
+              schema:
+                type: string
+                minLength: 1
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Job'
+        '400':
+          $ref: '#/components/responses/Http400'
+        '403':
+          $ref: '#/components/responses/Http403'
+        '404':
+          $ref: '#/components/responses/Http404'
+        '409':
+          $ref: '#/components/responses/Http409'
+        '413':
+          $ref: '#/components/responses/Http413'
+        '415':
+          $ref: '#/components/responses/Http415'
+        '429':
+          $ref: '#/components/responses/Http429'
+        '503':
+          $ref: '#/components/responses/Http503'
+  /api/admin/retrieval-tests:
+    post:
+      operationId: testRetrieval
+      summary: 固定客服范围的检索对照
+      parameters:
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uri
+      - name: X-Matrix-UI
+        in: header
+        required: true
+        schema:
+          type: string
+          enum:
+          - admin
+      responses:
+        '200':
+          description: 成功
+          headers:
+            X-Request-Id:
+              required: true
+              schema:
+                type: string
+                minLength: 1
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Result'
+        '400':
+          $ref: '#/components/responses/Http400'
+        '403':
+          $ref: '#/components/responses/Http403'
+        '404':
+          $ref: '#/components/responses/Http404'
+        '409':
+          $ref: '#/components/responses/Http409'
+        '413':
+          $ref: '#/components/responses/Http413'
+        '415':
+          $ref: '#/components/responses/Http415'
+        '429':
+          $ref: '#/components/responses/Http429'
+        '503':
+          $ref: '#/components/responses/Http503'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Test'
+  /api/admin/bases:
+    get:
+      operationId: listBases
+      parameters: []
+      responses:
+        '400':
+          $ref: '#/components/responses/Http400'
+        '403':
+          $ref: '#/components/responses/Http403'
+        '404':
+          $ref: '#/components/responses/Http404'
+        '409':
+          $ref: '#/components/responses/Http409'
+        '429':
+          $ref: '#/components/responses/Http429'
+        '503':
+          $ref: '#/components/responses/Http503'
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Base'
+          headers:
+            X-Request-Id:
+              required: true
+              schema:
+                type: string
+                minLength: 1
+    post:
+      operationId: createBase
+      parameters:
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uri
+      - name: X-Matrix-UI
+        in: header
+        required: true
+        schema:
+          type: string
+          enum:
+          - admin
+      responses:
+        '400':
+          $ref: '#/components/responses/Http400'
+        '403':
+          $ref: '#/components/responses/Http403'
+        '404':
+          $ref: '#/components/responses/Http404'
+        '409':
+          $ref: '#/components/responses/Http409'
+        '429':
+          $ref: '#/components/responses/Http429'
+        '503':
+          $ref: '#/components/responses/Http503'
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Base'
+          headers:
+            X-Request-Id:
+              required: true
+              schema:
+                type: string
+                minLength: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewBase'
+  /api/admin/bases/{id}:
+    put:
+      operationId: editBase
+      parameters:
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uri
+      - name: X-Matrix-UI
+        in: header
+        required: true
+        schema:
+          type: string
+          enum:
+          - admin
+      - name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+        in: path
+      responses:
+        '400':
+          $ref: '#/components/responses/Http400'
+        '403':
+          $ref: '#/components/responses/Http403'
+        '404':
+          $ref: '#/components/responses/Http404'
+        '409':
+          $ref: '#/components/responses/Http409'
+        '429':
+          $ref: '#/components/responses/Http429'
+        '503':
+          $ref: '#/components/responses/Http503'
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Base'
+          headers:
+            X-Request-Id:
+              required: true
+              schema:
+                type: string
+                minLength: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EditBase'
+  /api/admin/applications:
+    get:
+      operationId: listApplications
+      parameters: []
+      responses:
+        '400':
+          $ref: '#/components/responses/Http400'
+        '403':
+          $ref: '#/components/responses/Http403'
+        '404':
+          $ref: '#/components/responses/Http404'
+        '409':
+          $ref: '#/components/responses/Http409'
+        '429':
+          $ref: '#/components/responses/Http429'
+        '503':
+          $ref: '#/components/responses/Http503'
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Application'
+          headers:
+            X-Request-Id:
+              required: true
+              schema:
+                type: string
+                minLength: 1
+  /api/admin/applications/{id}/bases:
+    put:
+      operationId: replaceBindings
+      parameters:
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uri
+      - name: X-Matrix-UI
+        in: header
+        required: true
+        schema:
+          type: string
+          enum:
+          - admin
+      - name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+        in: path
+      responses:
+        '400':
+          $ref: '#/components/responses/Http400'
+        '403':
+          $ref: '#/components/responses/Http403'
+        '404':
+          $ref: '#/components/responses/Http404'
+        '409':
+          $ref: '#/components/responses/Http409'
+        '429':
+          $ref: '#/components/responses/Http429'
+        '503':
+          $ref: '#/components/responses/Http503'
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Application'
+          headers:
+            X-Request-Id:
+              required: true
+              schema:
+                type: string
+                minLength: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Bindings'
+  /api/admin/imports/url:
+    post:
+      operationId: importPage
+      parameters:
+      - name: Origin
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uri
+      - name: X-Matrix-UI
+        in: header
+        required: true
+        schema:
+          type: string
+          enum:
+          - admin
+      responses:
+        '400':
+          $ref: '#/components/responses/Http400'
+        '403':
+          $ref: '#/components/responses/Http403'
+        '404':
+          $ref: '#/components/responses/Http404'
+        '409':
+          $ref: '#/components/responses/Http409'
+        '429':
+          $ref: '#/components/responses/Http429'
+        '503':
+          $ref: '#/components/responses/Http503'
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Job'
+          headers:
+            X-Request-Id:
+              required: true
+              schema:
+                type: string
+                minLength: 1
+        '202':
+          description: 已受理
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Job'
+          headers:
+            X-Request-Id:
+              required: true
+              schema:
+                type: string
+                minLength: 1
+        '413':
+          $ref: '#/components/responses/Http413'
+        '415':
+          $ref: '#/components/responses/Http415'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UrlImport'
+components:
+  schemas:
+    Error:
+      type: object
+      required:
+      - code
+      - message
+      - requestId
+      properties:
+        code:
+          type: string
+          minLength: 1
+        message:
+          type: string
+          minLength: 1
+        requestId:
+          type: string
+          minLength: 1
+      additionalProperties: false
+    Evidence:
+      type: object
+      required:
+      - chunkId
+      - versionId
+      - title
+      - section
+      - sourceUrl
+      - content
+      properties:
+        chunkId:
+          type: string
+          minLength: 1
+        versionId:
+          type: string
+          minLength: 1
+        title:
+          type: string
+          minLength: 1
+        section:
+          type: string
+          minLength: 1
+        sourceUrl:
+          type: string
+          format: uri
+        content:
+          type: string
+          minLength: 1
+      additionalProperties: false
+    Job:
+      type: object
+      required:
+      - jobId
+      - documentId
+      - versionId
+      - status
+      properties:
+        jobId:
+          type: string
+          minLength: 1
+        documentId:
+          type: string
+          minLength: 1
+        versionId:
+          type: string
+          minLength: 1
+        status:
+          type: string
+          enum:
+          - PENDING
+          - PARSING
+          - EMBEDDING
+          - PUBLISHING
+          - SUCCEEDED
+          - FAILED
+          - SUPERSEDED
+        errorCode:
+          type: string
+          minLength: 1
+      additionalProperties: false
+    Document:
+      type: object
+      required:
+      - documentId
+      - title
+      - sourceUrl
+      - state
+      - latestJob
+      - baseId
+      properties:
+        documentId:
+          type: string
+          minLength: 1
+        title:
+          type: string
+          minLength: 1
+        sourceUrl:
+          type: string
+          format: uri
+        platform:
+          type: string
+          minLength: 1
+        appliesTo:
+          type: string
+          minLength: 1
+        state:
+          type: string
+          enum:
+          - INACTIVE
+          - ACTIVE
+          - OFFLINE
+        activeVersionId:
+          type: string
+          minLength: 1
+        latestJob:
+          $ref: '#/components/schemas/Job'
+        baseId:
+          type: string
+          format: uuid
+      additionalProperties: false
+    Documents:
+      type: object
+      required:
+      - items
+      - total
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Document'
+        total:
+          type: integer
+          minimum: 0
+      additionalProperties: false
+    Detail:
+      type: object
+      required:
+      - document
+      properties:
+        document:
+          $ref: '#/components/schemas/Document'
+        rawContent:
+          type: string
+          minLength: 1
+      additionalProperties: false
+    Upload:
+      type: object
+      required:
+      - title
+      - sourceUrl
+      - file
+      properties:
+        file:
+          type: string
+          format: binary
+          description: UTF-8 .md，最大 2 MiB
+        title:
+          type: string
+          minLength: 1
+          maxLength: 255
+        sourceUrl:
+          type: string
+          format: uri
+        platform:
+          type: string
+          minLength: 1
+        appliesTo:
+          type: string
+          minLength: 1
+        reimport:
+          type: boolean
+          default: false
+        baseId:
+          type: string
+          format: uuid
+      additionalProperties: false
+    Chunk:
+      type: object
+      required:
+      - chunkId
+      - versionId
+      - title
+      - section
+      - sourceUrl
+      - content
+      - ordinal
+      - embeddingText
+      - baseId
+      properties:
+        chunkId:
+          type: string
+          minLength: 1
+        versionId:
+          type: string
+          minLength: 1
+        title:
+          type: string
+          minLength: 1
+        section:
+          type: string
+          minLength: 1
+        sourceUrl:
+          type: string
+          format: uri
+        content:
+          type: string
+          minLength: 1
+        ordinal:
+          type: integer
+          minimum: 0
+        embeddingText:
+          type: string
+          minLength: 1
+        baseId:
+          type: string
+          format: uuid
+      additionalProperties: false
+    Chunks:
+      type: object
+      required:
+      - items
+      - total
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Chunk'
+        total:
+          type: integer
+          minimum: 0
+      additionalProperties: false
+    Test:
+      type: object
+      required:
+      - query
+      - mode
+      properties:
+        query:
+          type: string
+          minLength: 1
+          maxLength: 2000
+        topK:
+          type: integer
+          minimum: 1
+          maximum: 10
+          default: 5
+        mode:
+          type: string
+          enum:
+          - VECTOR
+          - IDENTIFIER
+          - HYBRID
+        baseIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+          uniqueItems: true
+          minItems: 1
+      additionalProperties: false
+    Match:
+      type: object
+      required:
+      - chunkId
+      - versionId
+      - title
+      - section
+      - sourceUrl
+      - content
+      - rank
+      - reason
+      - baseId
+      - baseName
+      properties:
+        chunkId:
+          type: string
+          minLength: 1
+        versionId:
+          type: string
+          minLength: 1
+        title:
+          type: string
+          minLength: 1
+        section:
+          type: string
+          minLength: 1
+        sourceUrl:
+          type: string
+          format: uri
+        content:
+          type: string
+          minLength: 1
+        distance:
+          type: number
+        matchedIds:
+          type: array
+          items:
+            type: string
+            minLength: 1
+        vectorRank:
+          type: integer
+          minimum: 0
+        identifierRank:
+          type: integer
+          minimum: 0
+        rrf:
+          type: number
+        rank:
+          type: integer
+          minimum: 0
+        reason:
+          type: string
+          minLength: 1
+        baseId:
+          type: string
+          format: uuid
+        baseName:
+          type: string
+      additionalProperties: false
+    Result:
+      type: object
+      required:
+      - items
+      - latencyMs
+      - stageMs
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Match'
+        latencyMs:
+          type: integer
+          minimum: 0
+        stageMs:
+          type: object
+          additionalProperties:
+            type: integer
+            minimum: 0
+      additionalProperties: false
+    Base:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+          pattern: ^[a-z][a-z0-9-]{1,63}$
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        description:
+          type: string
+          maxLength: 500
+        status:
+          type: string
+          enum:
+          - ENABLED
+          - DISABLED
+          - ARCHIVED
+        revision:
+          type: integer
+          minimum: 1
+        documentCount:
+          type: integer
+          minimum: 0
+        applicationCount:
+          type: integer
+          minimum: 0
+      required:
+      - id
+      - code
+      - name
+      - description
+      - status
+      - revision
+      - documentCount
+      - applicationCount
+      additionalProperties: false
+    NewBase:
+      type: object
+      properties:
+        code:
+          type: string
+          pattern: ^[a-z][a-z0-9-]{1,63}$
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        description:
+          type: string
+          maxLength: 500
+      required:
+      - code
+      - name
+      - description
+      additionalProperties: false
+    EditBase:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        description:
+          type: string
+          maxLength: 500
+        status:
+          type: string
+          enum:
+          - ENABLED
+          - DISABLED
+          - ARCHIVED
+        revision:
+          type: integer
+          minimum: 1
+      required:
+      - name
+      - description
+      - status
+      - revision
+      additionalProperties: false
+    Application:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+          pattern: ^[a-z][a-z0-9-]{1,63}$
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        enabled:
+          type: boolean
+        revision:
+          type: integer
+          minimum: 1
+        baseIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+          uniqueItems: true
+        effectiveBaseIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+      required:
+      - id
+      - code
+      - name
+      - enabled
+      - revision
+      - baseIds
+      - effectiveBaseIds
+      additionalProperties: false
+    Bindings:
+      type: object
+      properties:
+        revision:
+          type: integer
+          minimum: 1
+        baseIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+          uniqueItems: true
+      required:
+      - revision
+      - baseIds
+      additionalProperties: false
+    UrlImport:
+      type: object
+      properties:
+        baseId:
+          type: string
+          format: uuid
+        url:
+          type: string
+          format: uri
+          maxLength: 2048
+          description: 仅 www.engagelab.com 的 HTTPS MA 英文或 zh_CN 文档页
+        reimport:
+          type: boolean
+      required:
+      - baseId
+      - url
+      - reimport
+      additionalProperties: false
+  responses:
+    Http400:
+      description: 参数错误
+      headers:
+        X-Request-Id:
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Http403:
+      description: 禁止访问
+      headers:
+        X-Request-Id:
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Http404:
+      description: 资源不存在
+      headers:
+        X-Request-Id:
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Http409:
+      description: 状态冲突
+      headers:
+        X-Request-Id:
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Http413:
+      description: 超过大小上限
+      headers:
+        X-Request-Id:
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Http415:
+      description: 媒体类型不支持
+      headers:
+        X-Request-Id:
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Http429:
+      description: 请求超限
+      headers:
+        X-Request-Id:
+          required: true
+          schema:
+            type: string
+            minLength: 1
+        Retry-After:
+          schema:
+            type: integer
+            minimum: 0
+          description: 秒
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Http503:
+      description: 服务不可用
+      headers:
+        X-Request-Id:
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'

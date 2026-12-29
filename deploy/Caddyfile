@@ -1,0 +1,10 @@
+{$PUBLIC_DOMAIN} {
+	encode zstd gzip
+	@health path /health
+	handle @health {
+		reverse_proxy agent:8081
+	}
+	handle {
+		reverse_proxy agent:8081
+	}
+}
