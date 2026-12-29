@@ -12,6 +12,7 @@
   <header class="topbar">
     <a class="brand" href="./"><span aria-hidden="true">LM</span> LlmMatrixAgent</a>
     <div class="top-actions">
+      <button id="quick" type="button" aria-pressed="false">7 分钟路线</button>
       <button id="notes-toggle" type="button" aria-pressed="false">讲稿</button>
       <button id="present" type="button" aria-pressed="false">演讲模式</button>
     </div>
@@ -25,10 +26,10 @@
         <button id="reset" type="button">恢复默认</button>
       </div>
       <nav id="steps" aria-label="跳转到演示步骤"></nav>
-      <p class="outline-tip">全程约 10 分钟<br>← → 切换步骤 · N 显隐讲稿</p>
+      <p class="outline-tip">完整讲解约 10 分钟<br>← → 切换步骤 · N 显隐讲稿</p>
     </aside>
     <div class="deck">
-      <div class="deck-heading"><span>架构演示 · 公开版本</span><span id="position" aria-live="polite"></span></div>
+      <div class="deck-heading"><span id="route-label">完整讲解 · 公开版本</span><span id="position" aria-live="polite"></span></div>
       <article class="stage" id="stage" tabindex="-1" aria-labelledby="slide-title"></article>
       <aside id="speaker" class="speaker" aria-label="讲稿提示" hidden></aside>
       <div class="pager">

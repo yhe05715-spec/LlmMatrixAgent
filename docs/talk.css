@@ -89,6 +89,8 @@ h1 { font-size: clamp(1.8rem, 4.2vw, 3.3rem); line-height: 1.12; letter-spacing:
   .outline-tip { display: none; }
 }
 @media (max-width: 520px) {
+  .topbar { flex-wrap: wrap; }
+  .top-actions { flex-wrap: wrap; }
   .topbar button { font-size: .8rem; padding-inline: .43rem; }
   .brand { font-size: .85rem; gap: .4rem; }
   .pipeline { grid-template-columns: repeat(2, minmax(0, 1fr)); }

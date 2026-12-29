@@ -7,8 +7,8 @@ const slides = [
     id: "intro", label: "项目与问题", time: "30 秒", title: "把企业文档变成可追溯的问答",
     summary: "LlmMatrixAgent 是 Java 21 / Spring Boot / Spring AI 的开源 AI 中台。极光推送客服展示 RAG，通用 Agent 展示工具执行与 Harness，连接 DeepSeek 模型和授权工具。",
     flow: [["管理者", "维护知识与文档版本"], ["业务 Agent", "按应用权限找证据"], ["访客", "收到回答和原文出处"]],
-    cards: [["首选讲法", "选一个问题串起整套系统：极光推送的 time_to_live 怎么配？"], ["第二条业务线", "通用助手使用工具解决天气、翻译和联网总结等任务。"]],
-    speak: "我用客服做切入点。维护者上传产品文档，访客提问后，系统先查证据，再按策略回答。整个链路能查到文档版本和模型调用记录。通用助手用于验证中台能力也能支持工具型应用。",
+    cards: [["从一个真实问题开场", "极光推送的 time_to_live 怎么配？用这道题演示检索、回答和引用。"], ["再解释通用性", "同一个中台也能处理工具型任务。例如问深圳明天的天气，然后展示授权与派发。"]],
+    speak: "我用 Java 和 Spring AI 做了一套开源 AI 中台。主要验证两条业务线。一条是公开产品文档问答，用户能看到回答依据；另一条是工具型助手，模型提出调用后，系统仍能控制权限、状态和执行过程。接下来我先用四层图讲边界，再用两个例子带过链路。",
     questions: [["为什么抽一个中台？", "第二个应用接入后可以复用检索、模型与工具权限规则。应用仍独立维护自己的页面、会话和编排。只有单应用时，额外进程和网络调用会增加维护成本。"]]
   },
   {
@@ -113,7 +113,7 @@ const slides = [
       ["版本、权限与本地启动", repo + "docs/specs/015-deepseek-harness/plan.md"],
       ["Java 与 dsh 小样本评测", repo + "docs/specs/019-runtime-evaluation/acceptance.md"]
     ],
-    speak: "沿图讲三个边界。Java 管会话和客户端连接；Node worker 跑官方 Loop；所有模型或工具请求从标准输入输出回到 Java，由中台完成供应商调用。返回结果再进 Loop。选择 dsh 是为了比较 Runtime 能力，默认路径仍是可独立运行的 Java。",
+    speak: "沿图讲三个边界。Java 管会话和客户端连接；Node worker 跑官方 Loop；模型或工具请求通过标准输入输出回到 Java，再由中台调用上游。真实小样本里，Java 和 dsh 都完成了首轮四题请求，但任务评分存在差异，不能据此推断哪个更强。默认保留 Java，因为 dsh 当前每轮启动子进程，仍是本地实验。",
     questions: [["跨进程为什么用 JSON 行协议？", "对本地一轮一进程的实验，它便于调试、明确消息类型，也省去额外监听端口。代价是每轮启动成本，以及需要处理超时、退出和流协议失败。"], ["你如何验证它真的走了 Harness？", "用开发者中心按 trace 对照 Runtime、工具执行顺序、供应商用量和终止原因，并用小样本做 Java/dsh 对照，缺失数据标记未采集。"]]
   },
   {
@@ -172,6 +172,7 @@ let activeArchitecture = architectureViews[0].id;
 
 const byId = new Map(slides.map(slide => [slide.id, slide]));
 const defaultOrder = slides.map(slide => slide.id);
+const interviewOrder = ["intro", "architecture", "rag", "tools", "harness", "deepseek-harness", "deploy"];
 const key = "llm-matrix-interview-order-v1";
 const $ = id => document.getElementById(id);
 
@@ -189,6 +190,7 @@ let active = byId.has(location.hash.slice(1)) ? location.hash.slice(1) : default
 let notes = false;
 let presenting = false;
 let editing = false;
+let quick = false;
 
 function element(tag, text, className) {
   const node = document.createElement(tag);
@@ -302,22 +304,29 @@ function renderStage(slide) {
 }
 
 function render() {
-  const index = order.indexOf(active);
-  $("steps").replaceChildren(...order.map((id, i) => {
+  const route = quick ? interviewOrder : order;
+  const index = route.indexOf(active);
+  $("quick").setAttribute("aria-pressed", quick);
+  $("quick").textContent = quick ? "完整路线" : "7 分钟路线";
+  $("route-label").textContent = quick ? "面试路线 · 约 7 分钟" : "完整讲解 · 公开版本";
+  $("reorder").hidden = quick;
+  $("order-actions").hidden = quick || !editing;
+  $("steps").replaceChildren(...route.map((id, i) => {
     const item = link(byId.get(id).label, "#" + id);
     item.prepend(element("span", String(i + 1).padStart(2, "0"), "step-num"));
     if (id === active) item.setAttribute("aria-current", "step");
     return item;
   }));
-  $("position").textContent = (index + 1) + " / " + order.length;
-  $("progress").firstElementChild.style.width = ((index + 1) / order.length * 100) + "%";
+  $("position").textContent = (index + 1) + " / " + route.length;
+  $("progress").firstElementChild.style.width = ((index + 1) / route.length * 100) + "%";
   $("previous").disabled = $("move-up").disabled = index === 0;
-  $("next").disabled = $("move-down").disabled = index === order.length - 1;
+  $("next").disabled = $("move-down").disabled = index === route.length - 1;
   renderStage(byId.get(active));
 }
 
 function navigate(delta) {
-  const id = order[order.indexOf(active) + delta];
+  const route = quick ? interviewOrder : order;
+  const id = route[route.indexOf(active) + delta];
   if (id) location.hash = id;
 }
 
@@ -354,6 +363,14 @@ $("previous").addEventListener("click", () => navigate(-1));
 $("next").addEventListener("click", () => navigate(1));
 $("notes-toggle").addEventListener("click", toggleNotes);
 $("present").addEventListener("click", togglePresentation);
+$("quick").addEventListener("click", () => {
+  quick = !quick;
+  if (quick && !interviewOrder.includes(active)) {
+    active = interviewOrder[0];
+    location.hash = active;
+  }
+  render();
+});
 $("reorder").addEventListener("click", () => {
   editing = !editing;
   $("reorder").setAttribute("aria-expanded", editing);
@@ -369,6 +386,7 @@ window.addEventListener("hashchange", () => {
   const id = location.hash.slice(1);
   if (!byId.has(id) && id) return;
   active = id || defaultOrder[0];
+  if (quick && !interviewOrder.includes(active)) quick = false;
   render();
   $("stage").focus({ preventScroll: true });
   if ($("stage").getBoundingClientRect().top < 0) {
