@@ -1,5 +1,7 @@
 # LlmMatrixAgent
 
+[项目展示站](https://yhe05715-spec.github.io/LlmMatrixAgent/) · 四层架构、部署指南和本地演示截图
+
 企业 AI 能力中台与独立业务 Agent 的开发工作空间，包含知识管理、检索与生成 API、应用动态接入、通用助手和本机评测。020 本机评测中心已完成专项验收。项目仍在本地开发与分阶段验收中，尚未声明生产就绪。
 
 **Windows 快速启动**　完成[首次准备](docs/development/getting-started.md)后，在 Git Bash 运行 `source scripts/local-env.sh`、`matrix_build`、`matrix_up`。打开[知识管理台](http://127.0.0.1:5173/) 上传公开 Markdown，再到[客服](http://127.0.0.1:5174/) 提问。默认使用本地 Ollama 选取证据并返回原文摘录，显式启用 cloud 后由 DeepSeek 组织回答。管理台没有登录保护，仅限回环地址。
