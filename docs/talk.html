@@ -40,6 +40,48 @@
       <div id="announce" class="sr-only" aria-live="polite"></div>
     </div>
   </main>
+  <template id="system-map">
+    <section class="system-map" aria-label="LlmMatrixAgent 四层系统架构">
+      <div class="paths" role="group" aria-label="高亮调用路径">
+        <button data-path="all" aria-pressed="true">全景</button>
+        <button data-path="load" aria-pressed="false">文档入库</button>
+        <button data-path="rag" aria-pressed="false">客服问答</button>
+        <button data-path="tool" aria-pressed="false">工具调用</button>
+      </div>
+      <div class="blueprint">
+        <div class="tier">
+          <h2>用户入口</h2>
+          <a data-via="load" href="#ingestion">知识管理台<small>Vue · 本机访问</small></a>
+          <a class="wide" data-via="rag tool" href="#session">访客聊天页<small>Vue · 会话历史 · SSE 进度与回答</small></a>
+        </div>
+        <div class="tier">
+          <h2>业务应用</h2>
+          <div class="bypass" data-via="load">管理 API 直达中台</div>
+          <a class="down" data-via="rag" href="#rag">RAG 智能客服<small>会话上下文 · 证据判断 · 引用</small></a>
+          <a class="down" data-via="tool" href="#deepseek-harness">通用 Agent<small>Java Loop / 可选 DeepSeek Harness</small></a>
+        </div>
+        <div class="tier platform-tier">
+          <h2>AI 中台</h2>
+          <div class="shared">
+            <div class="api"><span data-via="load">管理 API</span><span data-via="rag">检索 / 生成 API</span><span data-via="tool">模型 / 工具 API</span></div>
+            <div class="governance">统一接入层 · 应用身份校验 · 访问范围 · 调用追踪</div>
+            <div class="services">
+              <a data-via="load rag" href="#ingestion">知识服务<small>切片 · 版本 · 混合检索</small></a>
+              <a data-via="load rag tool" href="#operations">模型调用<small>向量化 · 对话生成 · 用量</small></a>
+              <a data-via="tool" href="#tools">工具代理<small>授权 · 参数校验 · MCP</small></a>
+            </div>
+          </div>
+        </div>
+        <div class="tier">
+          <h2>底层资源</h2>
+          <a class="down" data-via="load rag" href="#rag">PostgreSQL<small>pgvector · 文档与向量</small></a>
+          <a class="down" data-via="load rag tool" href="#architecture">Ollama / DeepSeek<small>本地向量化 · 云端生成</small></a>
+          <a class="down" data-via="tool" href="#tools">外部工具<small>天气 MCP · 搜索 · 网页读取</small></a>
+        </div>
+      </div>
+      <p class="path-caption" aria-live="polite"></p>
+    </section>
+  </template>
   <noscript><p class="noscript">请启用 JavaScript 使用分步演示。也可以返回<a href="./">项目展示站</a>查看架构和截图。</p></noscript>
 </body>
 </html>

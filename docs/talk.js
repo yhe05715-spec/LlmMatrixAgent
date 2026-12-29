@@ -4,15 +4,14 @@ const repo = "https://github.com/yhe05715-spec/LlmMatrixAgent/blob/v0.1.1/";
 const evidence = "specs/001-jpush-support-mvp/evidence/20261227/";
 const slides = [
   {
-    id: "intro", label: "项目与问题", time: "30 秒", title: "把企业文档变成可追溯的问答",
-    summary: "LlmMatrixAgent 是 Java 21 / Spring Boot / Spring AI 的开源 AI 中台。极光推送客服展示 RAG，通用 Agent 展示工具执行与 Harness，连接 DeepSeek 模型和授权工具。",
-    flow: [["管理者", "维护知识与文档版本"], ["业务 Agent", "按应用权限找证据"], ["访客", "收到回答和原文出处"]],
-    cards: [["从一个真实问题开场", "极光推送的 time_to_live 怎么配？用这道题演示检索、回答和引用。"], ["再解释通用性", "同一个中台也能处理工具型任务。例如问深圳明天的天气，然后展示授权与派发。"]],
-    speak: "我用 Java 和 Spring AI 做了一套开源 AI 中台。主要验证两条业务线。一条是公开产品文档问答，用户能看到回答依据；另一条是工具型助手，模型提出调用后，系统仍能控制权限、状态和执行过程。接下来我先用四层图讲边界，再用两个例子带过链路。",
+    id: "intro", label: "整体架构", time: "30 秒", title: "一个 AI 中台，两类 Agent",
+    summary: "Java 21 · Spring Boot · Spring AI",
+    cards: [],
+    speak: "我用两个场景验证这套中台。看左边，管理员发布文档。中间的客服拿到问题，先查证据再回答。右边的通用 Agent 由 Harness 管理执行过程，模型可以提出工具调用，中台再校验授权。两者共用模型服务，业务编排各自独立。下面我用一个推送参数和一次天气查询，分别走一遍。",
     questions: [["为什么抽一个中台？", "第二个应用接入后可以复用检索、模型与工具权限规则。应用仍独立维护自己的页面、会话和编排。只有单应用时，额外进程和网络调用会增加维护成本。"]]
   },
   {
-    id: "architecture", label: "四层架构", time: "70 秒", title: "从浏览器到数据和模型",
+    id: "architecture", label: "服务调用边界", time: "70 秒", title: "从浏览器到数据和模型",
     summary: "切换总览、RAG 客服与通用 Agent，沿箭头讲清调用方向。点击模块可以展开对应章节。",
     architecture: true,
     cards: [["共享边界", "两种 Agent 共用中台模型调用与应用治理。客服使用检索，通用助手按任务调用授权工具。"], ["管理入口", "管理台直接调用本机管理 API。知识库和供应商凭据由中台管理，Agent 通过 HTTP 接入。"]],
@@ -258,11 +257,34 @@ function agentDiagram(diagram) {
   return figure;
 }
 
+function systemMap() {
+  const map = $("system-map").content.firstElementChild.cloneNode(true);
+  const captions = {
+    all: "两类 Agent 共用中台。客服按证据回答，通用 Agent 由运行时控制模型与工具循环。",
+    load: "管理台上传 → 中台切片 → Ollama 向量化 → 写入 pgvector，完成后再发布版本。",
+    rag: "客服先向中台检索 → 向量与标识符双路召回 → 证据充足才作答，并返回引用。",
+    tool: "运行时请求模型 → 中台复核工具授权 → 执行并回传结果 → 运行时决定继续或结束。"
+  };
+  const buttons = map.querySelectorAll("[data-path]");
+  function highlight(path) {
+    for (const button of buttons) button.setAttribute("aria-pressed", button.dataset.path === path);
+    for (const part of map.querySelectorAll("[data-via]")) {
+      part.classList.toggle("inactive", path !== "all" && !part.dataset.via.split(" ").includes(path));
+    }
+    map.querySelector(".path-caption").textContent = captions[path];
+  }
+  for (const button of buttons) button.addEventListener("click", () => highlight(button.dataset.path));
+  highlight("all");
+  return map;
+}
+
 function renderStage(slide) {
   const stage = $("stage");
   const title = element("h1", slide.title);
   title.id = "slide-title";
   stage.replaceChildren(element("p", slide.time, "eyebrow"), title, element("p", slide.summary, "summary"));
+  stage.classList.toggle("opening", slide.id === "intro");
+  if (slide.id === "intro") stage.append(systemMap());
   if (slide.architecture) stage.append(architecture());
   if (slide.diagram) stage.append(agentDiagram(slide.diagram));
   if (slide.flow) {
@@ -280,7 +302,7 @@ function renderStage(slide) {
     card.append(element("dt", name), element("dd", detail));
     cards.append(card);
   }
-  stage.append(cards);
+  if (slide.cards.length) stage.append(cards);
   if (slide.shots || slide.links) {
     const evidence = element("div", "", "evidence");
     for (const [name, path] of slide.shots || []) {

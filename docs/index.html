@@ -28,14 +28,15 @@
           <p class="intro">上传企业知识，构建带出处的回答。把知识库和模型接入集中在中台，让客服与通用助手共享同一套能力。</p>
           <div class="actions"><a class="button primary" href="talk.html">开始交互演示 ↗</a><a class="button secondary" href="#deploy">部署指南 ↓</a></div>
         </div>
-        <div class="flow" aria-label="知识问答链路">
-          <p>知识问答链路</p>
+        <a class="flow" href="talk.html#intro" aria-label="打开四层架构交互演示">
+          <p>系统架构 <span>查看交互图 ↗</span></p>
           <ol>
-            <li><b>01</b><span>上传公开文档</span><small>入库</small></li>
-            <li><b>02</b><span>检索知识片段</span><small>证据</small></li>
-            <li><b>03</b><span>生成并展示引用</span><small>回答</small></li>
+            <li><b>用户入口</b><span>访客聊天页 · 知识管理台</span></li>
+            <li><b>业务应用</b><span>智能客服 · 通用 Agent / Harness</span></li>
+            <li><b>AI 中台</b><span>RAG · 模型调用 · 工具授权</span></li>
+            <li><b>底层资源</b><span>pgvector · Ollama · DeepSeek · MCP</span></li>
           </ol>
-        </div>
+        </a>
       </div>
     </section>
     <section class="wrap section" id="architecture" aria-labelledby="arch-title">
